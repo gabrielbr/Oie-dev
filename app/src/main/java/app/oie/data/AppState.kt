@@ -348,6 +348,10 @@ class AppState(val link: SampleLink = SampleLink(), val clock: () -> Long = Syst
         return app.oie.logic.MessageRule.held(m, chat, messages.filter { it.chatId == m.chatId }, kidNames(), parentWroteAt[m.chatId])
     }
 
+    /** v0.60: ids of messages deleted before they reached the tablet (the newest [REVOKED_KEPT], this session only). */
+    private val revoked = LinkedHashSet<String>()
+    private fun revokedEarly(id: String) { revoked += id; while (revoked.size > REVOKED_KEPT) revoked.remove(revoked.first()) }
+
     fun receive(m: Message, now: LocalDateTime = LocalDateTime.now()): app.oie.logic.Inbox.Decision {
         val history = messages.filter { it.chatId == m.chatId }
         // v0.59 (issue #90): WhatsApp can send the same message again (after a reconnect). It's kept once; the
@@ -356,12 +360,22 @@ class AppState(val link: SampleLink = SampleLink(), val clock: () -> Long = Syst
             app.oie.data.Diagnostics.log("in: already have it, dropped")
             return app.oie.logic.Inbox.Decision.DROP
         }
+        if (m.kind != Kind.DELETED && m.id in revoked) {
+            app.oie.data.Diagnostics.log("in: deleted before it arrived, dropped")
+            return app.oie.logic.Inbox.Decision.DROP
+        }
         val d = app.oie.logic.Inbox.decide(m, allowed, history, kidNames(), quietPeriods, now, parentWroteAt[m.chatId])
         when (d) {
-            app.oie.logic.Inbox.Decision.DROP -> {}
+            // v0.60: a deletion for a message not here yet (it can arrive first, after the tablet was offline) is
+            // remembered, so the message is dropped when it comes.
+            app.oie.logic.Inbox.Decision.DROP -> if (m.kind == Kind.DELETED) m.replyTo?.let { revokedEarly(it) }
             app.oie.logic.Inbox.Decision.DELETE -> {
                 val i = messages.indexOfFirst { it.id == m.replyTo }
-                if (i >= 0) messages[i] = messages[i].copy(kind = Kind.DELETED, text = "", media = null, durationSec = 0)
+                // v0.60: what the kid could see becomes "Mensagem apagada"; what they couldn't just goes, so a deletion
+                // never shows that a message was there.
+                val seen = i >= 0 && visible(messages[i].chatId).any { it.id == m.replyTo }
+                if (i >= 0 && seen) messages[i] = messages[i].copy(kind = Kind.DELETED, text = "", media = null, durationSec = 0, reactions = emptyMap())
+                else if (i >= 0) messages.removeAt(i)
             }
             app.oie.logic.Inbox.Decision.QUIET -> { messages += m; if (!m.fromKid) quietCount++ }
             app.oie.logic.Inbox.Decision.NOTIFY -> messages += m
@@ -400,3 +414,6 @@ class AppState(val link: SampleLink = SampleLink(), val clock: () -> Long = Syst
     private fun hash(s: String): String =
         MessageDigest.getInstance("SHA-256").digest(("oie:" + s).toByteArray()).joinToString("") { "%02x".format(it) }
 }
+
+/** v0.60: how many early deletions are remembered. */
+private const val REVOKED_KEPT = 500

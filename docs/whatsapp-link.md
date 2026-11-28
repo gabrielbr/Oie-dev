@@ -149,3 +149,36 @@ This also means fewer server queries, in the spirit of the low-risk pass.
 
 ## v0.43: contact cards
 `ToIncoming` now reads a shared contact card (`ContactMessage`, or several in a `ContactsArrayMessage`) as kind `CONTACT`, with the card text. The app reads it only in the parent's own chat, from the parent's account, within 10 minutes of "/Tito adicionar" (`RealLink.contactCard`, `VCard`, `ParentCommand.addCard`; tested). Anywhere else the app treats it as before ("só abre no WhatsApp"). Nothing is sent to anyone but Oiê's answer in the parent's own chat (L2).
+
+## v0.60: wrappers, housekeeping, and stickers with sound
+- **`Unwrapped`** opens two wrappers whatsmeow's `UnwrapRaw` doesn't: `audioStickerMessage` (a sticker with sound) and `associatedChildMessage` (a photo or video in an album). The download uses the same unwrap.
+- **`Housekeeping`** lists the field names that are never a message for the kid. They're dropped instead of showing "só abre no WhatsApp":
+  - pins, keep-in-chat, poll votes;
+  - encrypted reactions, comments and event replies;
+  - history notices, key shares, the album's parent, call logs.
+  - A message with nothing but context or keys is dropped too.
+- **`What`:** on what's still UNSUPPORTED, `What` carries the field name for the problem report (`in: only in WhatsApp (locationMessage)`), never content.
+- **Deletions:**
+  - a message the kid could see becomes "Mensagem apagada";
+  - one they couldn't is removed;
+  - a deletion that comes before its message drops that message when it arrives (500 remembered, this session).
+
+### Stickers with sound (WhatsApp beta, November 2026): the plan
+WhatsApp is testing animated stickers with a sound track with some beta users, on Android and iOS. They arrive muted, a small icon says they have sound, and a tap plays it three times. In the protocol (whatsmeow's vendored proto):
+- a `StickerMessage` gains a oneof `audio` holding an `AudioMessage`, with its own media key and path;
+- it travels wrapped in `audioStickerMessage`.
+
+What Oiê can do, in steps:
+1. **v0.60, done:** show the sticker (it showed "só abre no WhatsApp"), moving as any animated sticker. The link marks it `soundSticker`.
+2. **Receive the sound:**
+   - download the embedded `AudioMessage` as a second sealed file next to the sticker;
+   - in the bubble, a small speaker badge ("Tem som", never colour alone); tap plays it three times, like WhatsApp, and tap again stops;
+   - muted until tapped; quiet hours mute it;
+   - reactions and "Ouvir" stay on the long press.
+3. **Send one (the kid):**
+   - "Fazer figurinha" gains "Com som": the kid picks a photo or short video and records up to a few seconds;
+   - it goes as a sticker with its audio, built the way `BuildRevoke` builds revokes: upload the WebP and the Opus, and wrap them;
+   - this needs testing against real WhatsApp clients first, because a sticker WhatsApp can't read looks broken on the family's phones.
+4. **Saving a family sticker with sound** (v0.10's family stickers) keeps its sound.
+
+Steps 2–4 wait for the owner's go-ahead. Until WhatsApp ships it to everyone, few family phones can send or play them.
