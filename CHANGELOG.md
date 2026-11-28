@@ -52,6 +52,12 @@
 
 
 
+## 0.60.0
+- **"Mensagem apagada" when someone deletes a message.** When family use "Apagar para todos", the message now says "Mensagem apagada" where it was. Before, in a chat with one person it vanished, and other kinds of deletion showed "só abre no WhatsApp". A message Tito never saw leaves no trace, and a deletion that arrives before its message stops that message from showing.
+- **Less "só abre no WhatsApp".** WhatsApp sends things that aren't messages, like pins, poll votes, "keep in chat" and some reactions. Each used to show as "só abre no WhatsApp"; now they're left out. A photo sent in an album shows as a photo.
+- **Stickers with sound show as stickers.** WhatsApp is testing stickers with sound. When one arrives, Tito sees the sticker, moving as before. Playing its sound comes later.
+- **What you have to do:** nothing. If you still see "só abre no WhatsApp" for something you think should show, send a report from Ajuda › Problemas: it now says what kind of message it was (never what it said).
+
 ## 0.59.0
 - **Fixed: Oiê closing when Tito opened that group (for real this time).** WhatsApp sometimes sends the same message again, for example after the tablet reconnects. Oiê kept both copies, and a chat with the same message twice couldn't open, so Oiê closed every time. Now a message that arrives again is ignored, copies already saved on the tablet are cleaned up when Oiê starts, and a chat never shows a message twice. 0.58's change to pictures stays, but it wasn't this crash: the new report showed the real error.
 - **What you have to do:** nothing. Update Oiê and open the group again.

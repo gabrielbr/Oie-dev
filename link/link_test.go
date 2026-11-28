@@ -74,6 +74,11 @@ func TestToIncomingKinds(t *testing.T) {
 		{"video", &waE2E.Message{VideoMessage: &waE2E.VideoMessage{Caption: proto.String("Tito, olha"), Seconds: proto.Uint32(42)}}, Incoming{Kind: "VIDEO", Text: "Tito, olha", DurationSec: 42}},
 		{"gif", &waE2E.Message{VideoMessage: &waE2E.VideoMessage{GifPlayback: proto.Bool(true), Seconds: proto.Uint32(3)}}, Incoming{Kind: "GIF", DurationSec: 3}},
 		{"location", &waE2E.Message{LocationMessage: &waE2E.LocationMessage{}}, Incoming{Kind: "UNSUPPORTED"}},
+		// v0.60: WhatsApp's 2026 sticker with sound is wrapped; it shows as its sticker.
+		{"sound sticker", &waE2E.Message{AudioStickerMessage: &waE2E.FutureProofMessage{Message: &waE2E.Message{StickerMessage: &waE2E.StickerMessage{
+			IsAnimated: proto.Bool(true), Audio: &waE2E.StickerMessage_AudioMessage{AudioMessage: &waE2E.AudioMessage{Seconds: proto.Uint32(3)}}}}}}, Incoming{Kind: "STICKER"}},
+		// v0.60: a photo inside an album is a photo.
+		{"album photo", &waE2E.Message{AssociatedChildMessage: &waE2E.FutureProofMessage{Message: &waE2E.Message{ImageMessage: &waE2E.ImageMessage{Caption: proto.String("praia")}}}}, Incoming{Kind: "PHOTO", Text: "praia"}},
 		{"contact card", &waE2E.Message{ContactMessage: &waE2E.ContactMessage{Vcard: proto.String("BEGIN:VCARD\nFN:Lucas\nEND:VCARD")}}, Incoming{Kind: "CONTACT", Text: "BEGIN:VCARD\nFN:Lucas\nEND:VCARD"}},
 		{"contact cards", &waE2E.Message{ContactsArrayMessage: &waE2E.ContactsArrayMessage{Contacts: []*waE2E.ContactMessage{{Vcard: proto.String("A")}, {Vcard: proto.String("B")}}}}, Incoming{Kind: "CONTACT", Text: "A\nB"}},
 	}
@@ -115,6 +120,14 @@ func TestToIncomingDropsWhatTheAppNeverNeeds(t *testing.T) {
 	drops := map[string]*waE2E.Message{
 		"keys":     {SenderKeyDistributionMessage: &waE2E.SenderKeyDistributionMessage{}},
 		"edit-ish": {ProtocolMessage: &waE2E.ProtocolMessage{Type: waE2E.ProtocolMessage_MESSAGE_EDIT.Enum()}},
+		// v0.60: housekeeping that used to show as "só abre no WhatsApp".
+		"pin":          {PinInChatMessage: &waE2E.PinInChatMessage{}},
+		"keep in chat": {KeepInChatMessage: &waE2E.KeepInChatMessage{}},
+		"poll vote":    {PollUpdateMessage: &waE2E.PollUpdateMessage{}},
+		"enc reaction": {EncReactionMessage: &waE2E.EncReactionMessage{}},
+		"history":      {MessageHistoryNotice: &waE2E.MessageHistoryNotice{}},
+		"album parent": {AlbumMessage: &waE2E.AlbumMessage{}},
+		"context only": {MessageContextInfo: &waE2E.MessageContextInfo{}},
 	}
 	for name, m := range drops {
 		if _, ok := ToIncoming(info("x", false), m); ok {
@@ -654,3 +667,22 @@ func TestReadTarget(t *testing.T) {
 	}
 }
 
+
+func TestUnsupportedSaysItsKindNotItsContent(t *testing.T) {
+	got, ok := ToIncoming(info("m1", false), &waE2E.Message{LocationMessage: &waE2E.LocationMessage{Name: proto.String("Casa da vó")}})
+	if !ok || got.Kind != "UNSUPPORTED" || got.What != "locationMessage" || got.Text != "" {
+		t.Fatalf("got %+v", got)
+	}
+}
+
+func TestSoundStickerIsMarked(t *testing.T) {
+	got, _ := ToIncoming(info("m1", false), &waE2E.Message{AudioStickerMessage: &waE2E.FutureProofMessage{Message: &waE2E.Message{StickerMessage: &waE2E.StickerMessage{
+		Audio: &waE2E.StickerMessage_AudioMessage{AudioMessage: &waE2E.AudioMessage{}}}}}})
+	if !got.SoundSticker {
+		t.Fatalf("got %+v", got)
+	}
+	plain, _ := ToIncoming(info("m2", false), &waE2E.Message{StickerMessage: &waE2E.StickerMessage{}})
+	if plain.SoundSticker {
+		t.Fatalf("plain sticker marked: %+v", plain)
+	}
+}

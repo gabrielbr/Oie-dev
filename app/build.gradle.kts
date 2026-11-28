@@ -12,8 +12,8 @@ android {
         applicationId = "app.oie" // permanent (decision 0002): never rename
         minSdk = 26
         targetSdk = 35
-        versionCode = 60
-        versionName = "0.59.0"
+        versionCode = 61
+        versionName = "0.60.0"
     }
 
     // Release signing comes only from CI secrets (docs/release.md). Without them the release build is unsigned.

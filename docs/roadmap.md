@@ -16,6 +16,7 @@ Ideas and planned work. When something ships, move it into the docs.
 - Confirm with the owner that the group opens on v0.59 (issues #88, #90), then close both issues.
 
 ## Later
+- Stickers with sound (WhatsApp beta, 2026): play their sound (step 2), let the kid make one (step 3); plan in docs/whatsapp-link.md, "v0.60". Waits for the owner's go-ahead.
 - Material 3 Expressive across the app: done in v0.52 (decision 0018). Next, when Material's Expressive APIs leave "experimental": drop the opt-in and re-check the screens.
 
 - A paperclip icon in the Gabriel core set for Anexar (v0.38 uses the set's plus, with the word on the tablet).

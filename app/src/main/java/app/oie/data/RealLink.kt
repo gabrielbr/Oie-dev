@@ -308,6 +308,8 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
         // v0.56: before deciding, note why a message would stay with the parent (the reason only, never the text), so
         // the problem report can tell "held because the parent wrote" from "never arrived".
         state.heldReason(m)?.let { Diagnostics.log("in: held (${it.name.lowercase()})") }
+        // v0.60: what showed as "só abre no WhatsApp", by kind only (never content), to find what else to show.
+        if (kind == Kind.UNSUPPORTED) Diagnostics.log("in: only in WhatsApp (${o.optString("what").ifEmpty { "?" }})")
         val d = state.receive(m)
         // v0.29: with "Bolha na tela" on, the notification is also that chat's bubble.
         if (d == app.oie.logic.Inbox.Decision.NOTIFY) state.allowed.firstOrNull { it.id == m.chatId }?.let {

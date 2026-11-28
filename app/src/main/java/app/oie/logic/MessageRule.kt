@@ -21,7 +21,7 @@ object MessageRule {
     const val WINDOW_MS: Long = 24L * 60 * 60 * 1000
 
     /** Why a message reaches the kid, or null when it stays private to the parent's WhatsApp. */
-    enum class Reason { FROM_KID, WHOLE_GROUP, REPLY, NAME, WINDOW }
+    enum class Reason { FROM_KID, WHOLE_GROUP, REPLY, NAME, WINDOW, DELETED }
 
     /**
      * v0.56: why a message from an allowed chat stayed with the parent, for the tablet's problem report (never the
@@ -53,6 +53,9 @@ object MessageRule {
      */
     fun reason(message: Message, chat: Contact, history: List<Message>, names: List<String>, parentWroteAt: Long? = null): Reason? {
         if (message.fromKid) return Reason.FROM_KID
+        // v0.60: "Mensagem apagada" stays where the message was. Only a message the kid could see becomes one
+        // (AppState.receive); its text is gone, so the name check below would hide it.
+        if (message.kind == Kind.DELETED) return Reason.DELETED
         // v0.42: a conversation the parent marked as the kid's own (a school friend, a cousins' group): all of it
         // reaches the kid, with no name check and no 24-hour window. Never the line to the parent (its notes stay private).
         if (chat.showWholeGroup && !chat.parentLine) return Reason.WHOLE_GROUP

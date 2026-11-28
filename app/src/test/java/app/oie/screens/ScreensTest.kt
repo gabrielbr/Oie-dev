@@ -330,6 +330,12 @@ class ScreensTest {
         messages[i] = messages[i].copy(reactions = mapOf("kid" to "❤️"))
         messages += Message("k9", "vovo", true, now - 5 * 60 * 1000, Kind.TEXT, "Também tô com saudade", receipt = app.oie.logic.Receipt.READ, reactions = mapOf("vovo" to "😂"))
     }
+    // v0.60: "Apagar para todos" in a chat with one person: the message stays as "Mensagem apagada".
+    @Test fun conversationDeleted() = shot("86-conversation-deleted", false) {
+        val s = family(); val i = s.messages.indexOfFirst { it.id == "s3" }
+        s.messages[i] = s.messages[i].copy(kind = Kind.DELETED, text = "", reactions = emptyMap())
+        Conversation(s, "vovo")
+    }
     @Test fun kidHomeFamily() = shot("41-kid-home-family", false) { KidHome(family()) }
     @Test fun kidHomeFamilyDark() = shot("41-kid-home-family", true) { KidHome(family()) }
     @Test fun conversationFamily() = shot("42-conversation-family", false) { Conversation(family(), "vovo") }

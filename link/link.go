@@ -38,6 +38,7 @@ import (
 	"go.mau.fi/whatsmeow/types/events"
 	waLog "go.mau.fi/whatsmeow/util/log"
 	"google.golang.org/protobuf/proto"
+	"google.golang.org/protobuf/reflect/protoreflect"
 	_ "modernc.org/sqlite"
 )
 
@@ -387,7 +388,7 @@ func (k *Link) handle(e interface{}) {
 			if own := k.c.Store.ID; own != nil {
 				in.SelfChat = IsSelfChat(v.Info.Chat, *own, k.c.Store.LID)
 			}
-			if d := downloadable(v.Message); d != nil {
+			if d := downloadable(Unwrapped(v.Message)); d != nil { // v0.60: inside the sticker-with-sound and album wrappers too
 				k.remember(in.ID, d)
 			}
 			k.emit("message", in)
@@ -1233,11 +1234,60 @@ type Incoming struct {
 	// WhatsApp's "status broadcast"; the app keeps it only for allowed people and only when the parent
 	// turned statuses on. The parent's own statuses never come through.
 	Status bool `json:"status,omitempty"`
+	// What is, for an UNSUPPORTED message only, the kind WhatsApp gave it (a protobuf field name such as
+	// "locationMessage"), for the problem report (v0.60). Never any of its content.
+	What string `json:"what,omitempty"`
+	// SoundSticker marks a sticker that carries a sound (WhatsApp's "sound stickers", 2026). v0.60 shows the
+	// sticker; playing its sound is planned (docs/whatsapp-link.md).
+	SoundSticker bool `json:"soundSticker,omitempty"`
+}
+
+// Unwrapped opens the wrappers whatsmeow's UnwrapRaw doesn't (v0.60): a sticker with sound and a photo or
+// video inside an album arrive wrapped, and showed as "só abre no WhatsApp".
+func Unwrapped(m *waE2E.Message) *waE2E.Message {
+	for i := 0; i < 4 && m != nil; i++ {
+		switch {
+		case m.GetAudioStickerMessage().GetMessage() != nil:
+			m = m.GetAudioStickerMessage().GetMessage()
+		case m.GetAssociatedChildMessage().GetMessage() != nil:
+			m = m.GetAssociatedChildMessage().GetMessage()
+		default:
+			return m
+		}
+	}
+	return m
+}
+
+// Housekeeping is what WhatsApp sends that isn't a message to show (v0.60), by its field name.
+var Housekeeping = map[string]bool{
+	"keepInChatMessage": true, "pinInChatMessage": true, "pollUpdateMessage": true, "encReactionMessage": true,
+	"encCommentMessage": true, "encEventResponseMessage": true, "messageHistoryBundle": true, "messageHistoryNotice": true,
+	"secretEncryptedMessage": true, "groupRootKeyShare": true, "rootSecretDistributeMessage": true,
+	"stickerSyncRmrMessage": true, "albumMessage": true, "fastRatchetKeySenderKeyDistributionMessage": true,
+	"statusNotificationMessage": true, "statusStickerInteractionMessage": true, "pollAddOptionMessage": true,
+	"call": true, "callLogMesssage": true, "bcallMessage": true,
+}
+
+// ContentKind is the field name of the first thing a message carries, leaving out what only travels with
+// content (context, keys); "" when it carries nothing else.
+func ContentKind(m *waE2E.Message) string {
+	what := ""
+	m.ProtoReflect().Range(func(fd protoreflect.FieldDescriptor, _ protoreflect.Value) bool {
+		switch n := fd.JSONName(); n {
+		case "messageContextInfo", "senderKeyDistributionMessage":
+			return true
+		default:
+			what = n
+			return false
+		}
+	})
+	return what
 }
 
 // ToIncoming translates a whatsmeow message for the app. ok is false for what the app never needs
 // (edits, receipts-like protocol messages, status updates). Reactions come as Kind "REACTION" (v0.33).
 func ToIncoming(info types.MessageInfo, m *waE2E.Message) (Incoming, bool) {
+	m = Unwrapped(m)
 	status := info.Chat == types.StatusBroadcastJID
 	if m == nil || (info.Chat.Server == types.BroadcastServer && !status) || (status && info.IsFromMe) {
 		return Incoming{}, false
@@ -1284,6 +1334,7 @@ func ToIncoming(info types.MessageInfo, m *waE2E.Message) (Incoming, bool) {
 	case m.GetStickerMessage() != nil:
 		s := m.GetStickerMessage()
 		in.Kind, ctx, in.Animated = "STICKER", s.GetContextInfo(), s.GetIsAnimated()
+		in.SoundSticker = s.GetAudioMessage() != nil
 	case m.GetVideoMessage() != nil:
 		// v0.27: WhatsApp sends a GIF as a short silent video with GifPlayback set.
 		v := m.GetVideoMessage()
@@ -1312,7 +1363,14 @@ func ToIncoming(info types.MessageInfo, m *waE2E.Message) (Incoming, bool) {
 	case m.GetEditedMessage() != nil, keysOnly(m):
 		return Incoming{}, false
 	default:
-		in.Kind = "UNSUPPORTED" // a document, a location, a poll: "só abre no WhatsApp"
+		// v0.60: WhatsApp's housekeeping (pins, poll votes, encrypted reactions, history notices…) is not a
+		// message for the kid, and used to show as "só abre no WhatsApp". It's dropped; anything else unknown
+		// still shows that way, and What names its kind (never its content) for the problem report.
+		what := ContentKind(m)
+		if what == "" || Housekeeping[what] {
+			return Incoming{}, false
+		}
+		in.Kind, in.What = "UNSUPPORTED", what // a document, a location, a poll: "só abre no WhatsApp"
 	}
 	if ctx != nil {
 		in.ReplyTo = ctx.GetStanzaID()

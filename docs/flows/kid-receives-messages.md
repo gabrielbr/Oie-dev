@@ -229,3 +229,14 @@ WhatsApp can deliver the same message again, for example after the tablet reconn
 - **On load:** copies saved twice before 0.59 are cleaned up, keeping the first.
 - **In the chat:** each message id is listed once, whatever is stored.
 - **Why:** the chat's list needs each message once. A repeated one closed Oiê on opening the chat (`Key … was already used`).
+
+## v0.60: deleted messages say so, and WhatsApp's housekeeping never shows
+The owner: "when users erase their message it shows that this type of message can only be seen in WhatsApp. We must inform that it was erased."
+- **Deleted ("Apagar para todos"):** the message becomes "Mensagem apagada", in italics, in the chat, on the home and in a notification. This was already the rule for a plain deletion. What showed "só abre no WhatsApp" were the other shapes a deletion and its neighbours arrive in.
+- **A deletion that arrives before its message** (out of order, after the tablet was offline): Oiê remembers it, and the message is dropped when it comes.
+- **Wrappers WhatsApp now uses** are opened to the message inside, so they show as what they are:
+  - a sticker with sound shows as its sticker (sound comes later, see "Stickers with sound");
+  - a photo sent in an album shows as a photo.
+- **Housekeeping that isn't a message** never shows: pins, "keep in chat", poll votes, encrypted reactions and comments, event replies, history notices, key shares. Before, each showed "só abre no WhatsApp".
+- **Still "só abre no WhatsApp":** what really only opens there: a document, a location, a poll, a payment, a contact card outside the parent's own chat.
+- **The problem report** names the kind of anything shown as "só abre no WhatsApp" (for example `in: only in WhatsApp (pollCreationMessageV3)`), never its content.

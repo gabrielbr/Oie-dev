@@ -52,4 +52,30 @@ class DuplicateMessageTest {
         s.messages += m; s.messages += m.copy(text = "Tito, oi (again)")
         assertEquals(1, s.visible(vovo).count { it.id == "X1" })
     }
+
+    // v0.60: "Apagar para todos" turns the message into "Mensagem apagada".
+    @Test fun aDeletedMessageSaysSo() {
+        val s = ready()
+        s.receive(Message("A1", vovo, false, System.currentTimeMillis(), Kind.TEXT, "Tito, oi"))
+        assertEquals(Inbox.Decision.DELETE, s.receive(Message("R1", vovo, false, System.currentTimeMillis(), Kind.DELETED, replyTo = "A1")))
+        assertEquals(Kind.DELETED, s.messages.single { it.id == "A1" }.kind)
+        assertEquals(Kind.DELETED, s.visible(vovo).single { it.id == "A1" }.kind)
+    }
+
+    // v0.60: a deletion can arrive before its message; the message is then dropped.
+    @Test fun aDeletionBeforeItsMessageDropsTheMessage() {
+        val s = ready()
+        assertEquals(Inbox.Decision.DROP, s.receive(Message("R1", vovo, false, System.currentTimeMillis(), Kind.DELETED, replyTo = "A1")))
+        assertEquals(Inbox.Decision.DROP, s.receive(Message("A1", vovo, false, System.currentTimeMillis(), Kind.TEXT, "Tito, oi")))
+        assertEquals(0, s.messages.count { it.id == "A1" })
+    }
+
+    // v0.60: a message the kid never saw leaves no trace when it's deleted.
+    @Test fun aDeletedMessageTheKidNeverSawLeavesNoTrace() {
+        val s = ready()
+        s.messages += Message("P1", vovo, false, System.currentTimeMillis(), Kind.TEXT, "Filha, me liga") // stored, but private
+        assertEquals(0, s.visible(vovo).count { it.id == "P1" })
+        assertEquals(Inbox.Decision.DELETE, s.receive(Message("R2", vovo, false, System.currentTimeMillis(), Kind.DELETED, replyTo = "P1")))
+        assertEquals(0, s.messages.count { it.id == "P1" })
+    }
 }
