@@ -125,4 +125,8 @@ How many times each release was downloaded, from GitHub's public counts (`--mine
 scripts/downloads.sh
 ```
 
+### License
+
+The code is open source under the [MIT license](LICENSE). Nunito keeps the SIL Open Font License ([`licenses/`](licenses/)), and the Go libraries in [`link/`](link/) keep theirs. The Oiê name and logo aren't part of the license: a fork uses its own (decision 0020).
+
 <p align="center"><sub>Oiê, said "oy-YEH".</sub></p>
