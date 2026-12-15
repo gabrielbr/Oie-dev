@@ -9,7 +9,7 @@
 (function () {
   "use strict";
   var CODE = "ogabriel"; // the owner's GoatCounter site (dashboard: ogabriel.goatcounter.com)
-  var HOSTS = ["gabrielbr.github.io"];
+  var HOSTS = ["oie.ogabriel.xyz", "gabrielbr.github.io"];
   var KEY = "oie-naocontar";
 
   var params = new URLSearchParams(location.search);

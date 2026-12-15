@@ -1,5 +1,7 @@
 # Oiê website (oie.app)
 
+**Address (2026-12-15, decision 0021):** https://oie.ogabriel.xyz/. `CNAME` holds it, so every publish keeps it; GitHub redirects https://gabrielbr.github.io/oie-releases/ there. The DNS record is a CNAME `oie` → `gabrielbr.github.io` on Cloudflare, DNS only, so GitHub issues the certificate. `assets/count.js` counts on both hosts.
+
 The landing page: static pages, no build step, no cookies, no tracking.
 
 **The new look (2026-11-22):** since the app's 0.52 (Material 3 Expressive, decision 0018), the drawn tablet shows the app as it is:

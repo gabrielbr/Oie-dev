@@ -1,7 +1,8 @@
 name: site
 # Publishes the website (site/) to the public repo gabrielbr/oie-releases, branch gh-pages, served by
-# GitHub Pages at https://gabrielbr.github.io/oie-releases/ (owner's decision, 2026-11-20: the releases
-# repo is already public and holds the downloads). The source stays here, next to the design tokens.
+# GitHub Pages at https://oie.ogabriel.xyz/ (site/CNAME, decision 0021; the old
+# https://gabrielbr.github.io/oie-releases/ redirects there). Owner's decision, 2026-11-20: the releases
+# repo is already public and holds the downloads. The source stays here, next to the design tokens.
 # Uses the OIE_RELEASES_TOKEN secret the release workflow already uses.
 # One-time setup in oie-releases: Settings > Pages > Source: Deploy from a branch > gh-pages, / (root).
 # The workflow also asks GitHub to turn that on; if the token can't, it says so and the step above does it.
@@ -46,9 +47,9 @@ jobs:
       - name: Make sure Pages serves gh-pages
         run: |
           if gh api "repos/$SITE_REPO/pages" > /dev/null 2>&1; then
-            echo "Pages is on: https://gabrielbr.github.io/oie-releases/"
+            echo "Pages is on: https://oie.ogabriel.xyz/"
           elif gh api -X POST "repos/$SITE_REPO/pages" -f "source[branch]=gh-pages" -f "source[path]=/" > /dev/null 2>&1; then
-            echo "Pages turned on: https://gabrielbr.github.io/oie-releases/ (the first build takes a minute)"
+            echo "Pages turned on: https://oie.ogabriel.xyz/ (the first build takes a minute)"
           else
             echo "::warning::Couldn't turn on Pages with this token. In gabrielbr/oie-releases: Settings > Pages > Source: Deploy from a branch > gh-pages, / (root)."
           fi
