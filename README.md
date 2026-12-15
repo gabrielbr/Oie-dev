@@ -12,9 +12,9 @@
 <p align="center">
   <a href="https://github.com/gabrielbr/oie-releases/releases/latest"><b>Download for Android</b></a>
   ·
-  <a href="https://gabrielbr.github.io/oie-releases/">Website</a>
+  <a href="https://oie.ogabriel.xyz/">Website</a>
   ·
-  <a href="https://gabrielbr.github.io/oie-releases/safety/">Safety guide</a>
+  <a href="https://oie.ogabriel.xyz/safety/">Safety guide</a>
   ·
   <a href="CHANGELOG.md">What's new</a>
 </p>
@@ -68,7 +68,7 @@ Oiê is for families that aren't ready to give a kid a phone, but want them clos
 
 Oiê uses your WhatsApp in a way WhatsApp doesn't officially offer. **WhatsApp may limit or block your number.** Oiê tells you this before you link, sends at a gentle pace and never sends in bulk, but the risk is real and it's yours to take.
 
-No app makes a child completely safe, and Oiê doesn't replace your attention. It gives your kid a smaller, calmer place to talk to family. The [safety guide](https://gabrielbr.github.io/oie-releases/safety/) has what to talk about with them, and where to get help.
+No app makes a child completely safe, and Oiê doesn't replace your attention. It gives your kid a smaller, calmer place to talk to family. The [safety guide](https://oie.ogabriel.xyz/safety/) has what to talk about with them, and where to get help.
 
 Oiê is not made, endorsed or supported by WhatsApp or Meta.
 

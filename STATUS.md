@@ -74,7 +74,7 @@ Track: B · product with a team · Started: 2026-11-18
 - [x] Update sheet only in the parent area (owner, 2026-11-18); recorded as divergence D-14 in the design system.
 - [ ] A native English reader check of `Strings.kt`.
 - [x] Receiving: inbox rule, notifications, quiet-hours summary, delete for everyone (v0.4, 2026-11-18).
-- [x] Website: the landing page in `site/`, PT and EN, with the animated family line (2026-11-20). Published from `gabrielbr/oie-releases` (gh-pages) at https://gabrielbr.github.io/oie-releases/; the font is self-hosted (2026-11-20). Open: register oie.app and point it there.
+- [x] Website: the landing page in `site/`, PT and EN, with the animated family line (2026-11-20). Published from `gabrielbr/oie-releases` (gh-pages) at https://oie.ogabriel.xyz/ since 2026-12-15 (decision 0021; the github.io address redirects); the font is self-hosted (2026-11-20). Open: register oie.app and point it there.
 - [x] Website: the safety page (why Oiê + a sourced guide for parents), PT and EN (2026-11-20). Re-check its sources whenever it changes.
 - [x] Website: the landing page's words tell the home-phone story, design unchanged (2026-11-21, decision 0014). Open: show it to the friend who gave the feedback.
 - [x] Website: simple visit counts with GoatCounter, cookieless, said in every footer; the app counts nothing (2026-11-21, decision 0017). Dashboard: ogabriel.goatcounter.com. Open: add oie.app to `HOSTS` in `site/assets/count.js` when it's registered.
