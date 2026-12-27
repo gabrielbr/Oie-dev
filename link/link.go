@@ -66,6 +66,7 @@ var (
 //
 //	qr {code, timeoutSeconds} · paired {} · pairError {error} · connected {} · disconnected {}
 //	message (Incoming) · loggedOut {reason} · temporaryBan {code, expiresInSeconds} · replaced {}
+//	history {messages: [Incoming, oldest first]} (v0.61) · connectFailure {reason} · streamError {code} · clientOutdated {}
 type Listener interface {
 	OnEvent(kind string, payload string)
 }
@@ -91,6 +92,8 @@ type Link struct {
 	// groups keeps the last good list of the parent's groups (v0.42): asking WhatsApp on every
 	// contacts reload got refused at times, and the groups vanished from the parent's list.
 	groups groupCache
+	// catch is what to take from WhatsApp's history after a new link (v0.61, catchup.go).
+	catch catchUp
 }
 
 // GroupsRefresh is how long the list of groups is reused before WhatsApp is asked again (v0.42),
@@ -128,7 +131,8 @@ func (g *groupCache) get(now time.Time, fetch func() ([]contactEntry, error)) ([
 func (g *groupCache) markStale() { g.mu.Lock(); g.stale = true; g.mu.Unlock() }
 
 // MaxPendingMedia is how many received photos, voice notes and stickers stay downloadable.
-const MaxPendingMedia = 200
+// v0.61: 1000 (was 200): after days offline, hundreds can arrive at once, before the app downloads any.
+const MaxPendingMedia = 1000
 
 func init() {
 	// L1: the parent sees "Oiê" in WhatsApp's Linked devices, so it's never a mystery device.
@@ -450,8 +454,16 @@ func (k *Link) handle(e interface{}) {
 	case *events.TemporaryBan:
 		k.stop() // L9: stop everything and tell the parent plainly.
 		k.emit("temporaryBan", map[string]any{"code": int(v.Code), "expiresInSeconds": int64(v.Expire.Seconds())})
+	case *events.StreamError:
+		k.emit("streamError", map[string]any{"code": v.Code})
+	case *events.ConnectFailure:
+		k.emit("connectFailure", map[string]any{"reason": int(v.Reason)})
+	case *events.ClientOutdated:
+		k.emit("clientOutdated", map[string]any{})
+	case *events.HistorySync:
+		// L6: ignored, except to catch up after a new link of the same WhatsApp (v0.61, catchup.go).
+		k.collect(v.Data)
 	}
-	// History sync (events.HistorySync) is ignored on purpose (rule L6).
 }
 
 // guard turns a panic in this package or in whatsmeow into an error, so it can never close the app,

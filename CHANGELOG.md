@@ -54,6 +54,12 @@
 
 
 
+## 0.61.0
+- **Oiê stays connected on a tablet nobody touches.** WhatsApp disconnects a tablet that goes 30 days without connecting. That limit is theirs, but Oiê was letting it happen: when the tablet slept, restarted or lost the internet for a while, it could stop trying until someone opened it. Now it keeps trying by itself, starts again after a restart or an update, tries at once when the screen turns on, and wakes about once an hour to connect.
+- **"Deixar sempre ligado".** Android also turns idle apps off. In Ajustes › Conexão, Oiê explains it and asks Android to leave it on. It's one tap, and the message goes away afterwards.
+- **The days in between come back.** When you connect the same WhatsApp again, Oiê brings what the family sent Tito since the last time it was connected (60 days at most), each day under its own line. What was for you stays with you, as always. How far back it goes depends on what your phone sends.
+- **What you have to do:** open Ajustes › Conexão once and tap "Deixar sempre ligado".
+
 ## 0.60.0
 - **"Mensagem apagada" when someone deletes a message.** When family use "Apagar para todos", the message now says "Mensagem apagada" where it was. Before, in a chat with one person it vanished, and other kinds of deletion showed "só abre no WhatsApp". A message Tito never saw leaves no trace, and a deletion that arrives before its message stops that message from showing.
 - **Less "só abre no WhatsApp".** WhatsApp sends things that aren't messages, like pins, poll votes, "keep in chat" and some reactions. Each used to show as "só abre no WhatsApp"; now they're left out. A photo sent in an album shows as a photo.

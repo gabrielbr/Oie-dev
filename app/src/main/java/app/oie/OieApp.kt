@@ -28,6 +28,9 @@ class OieApp : Application() {
     lateinit var realLink: RealLink
         private set
 
+    /** Oiê is on screen (v0.61): the hourly wake-up then leaves the link alone. */
+    var onScreen = false
+
     override fun onCreate() {
         super.onCreate()
         // The problem report and the crash catcher come first, so they see everything after (v0.14).
@@ -44,6 +47,7 @@ class OieApp : Application() {
         if (!state.realMode) state.goReal()
         realLink = RealLink(this, state)
         state.real = realLink
+        if (state.linkState.on) app.oie.data.KeepLinkJob.schedule(this)
         val tx = if (resources.configuration.locales[0].language == "en") app.oie.ui.text.En else app.oie.ui.text.Pt
         realLink.notifier = app.oie.data.Notifier(this, tx)
         // Changes made with no screen open (a message arriving through LinkService) still reach

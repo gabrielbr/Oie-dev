@@ -34,6 +34,7 @@ object Codec {
         put("kidEmoji", s.kidEmoji)
         put("bubbleOn", s.bubbleOn)
         put("pinResetFrom", s.pinResetFrom).put("reactTipUsed", s.reactTipUsed).put("lastReaction", s.lastReaction ?: "")
+        put("lastOnlineAt", s.lastOnlineAt).put("linkedAs", s.linkedAs)
         put("statusesOn", s.statusesOn).put("linkedSince", s.linkedSince)
         put("statuses", JSONArray(s.statuses.map {
             JSONObject().put("id", it.id).put("contact", it.contactId).put("poster", it.poster).put("at", it.at).put("kind", it.kind.name)
@@ -94,6 +95,8 @@ object Codec {
         s.homeView = o.optString("homeView")
         s.introduced.clear(); o.optJSONArray("introduced")?.let { a -> for (i in 0 until a.length()) s.introduced += a.getString(i) }
         s.introducedBy = o.optString("introducedBy", "")
+        s.lastOnlineAt = o.optLong("lastOnlineAt")
+        s.linkedAs = o.optString("linkedAs")
         s.quietManual = o.optBoolean("quietManual")
         s.linkedSince = o.optLong("linkedSince")
         s.statuses.clear()

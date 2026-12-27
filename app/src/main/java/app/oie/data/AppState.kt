@@ -132,6 +132,12 @@ class AppState(val link: SampleLink = SampleLink(), val clock: () -> Long = Syst
     /** v0.54: the WhatsApp (its own chat id) that sent those intros; a new link starts them over (Intro.accountChanged). */
     var introducedBy by mutableStateOf("")
 
+    /** v0.61: the last time the link was known to be up, and which WhatsApp it was (its own chat id): what a new link catches up from. */
+    var lastOnlineAt by mutableStateOf(0L)
+    var linkedAs by mutableStateOf("")
+    /** v0.61: Android may turn Oiê off when the tablet is idle (Battery.limits). Read from Android, never saved. */
+    var batteryLimits by mutableStateOf(false)
+
     /** v0.54: every new WhatsApp link introduces Oiê again in every chat (docs/flows/intro-message.md). */
     fun forgetIntros() { introduced.clear(); introducedBy = "" }
 
@@ -352,19 +358,20 @@ class AppState(val link: SampleLink = SampleLink(), val clock: () -> Long = Syst
     private val revoked = LinkedHashSet<String>()
     private fun revokedEarly(id: String) { revoked += id; while (revoked.size > REVOKED_KEPT) revoked.remove(revoked.first()) }
 
-    fun receive(m: Message, now: LocalDateTime = LocalDateTime.now()): app.oie.logic.Inbox.Decision {
+    /** [caughtUp]: from WhatsApp's history after a new link (v0.61), so it isn't counted for the quiet-hours summary; [parentWrote] is then when the parent last wrote before it. */
+    fun receive(m: Message, now: LocalDateTime = LocalDateTime.now(), caughtUp: Boolean = false, parentWrote: Long? = parentWroteAt[m.chatId]): app.oie.logic.Inbox.Decision {
         val history = messages.filter { it.chatId == m.chatId }
         // v0.59 (issue #90): WhatsApp can send the same message again (after a reconnect). It's kept once; the
         // second copy is dropped, so it isn't notified, downloaded or marked read twice either.
         if (m.kind != Kind.REACTION && history.any { it.id == m.id }) {
-            app.oie.data.Diagnostics.log("in: already have it, dropped")
+            if (!caughtUp) app.oie.data.Diagnostics.log("in: already have it, dropped")
             return app.oie.logic.Inbox.Decision.DROP
         }
         if (m.kind != Kind.DELETED && m.id in revoked) {
             app.oie.data.Diagnostics.log("in: deleted before it arrived, dropped")
             return app.oie.logic.Inbox.Decision.DROP
         }
-        val d = app.oie.logic.Inbox.decide(m, allowed, history, kidNames(), quietPeriods, now, parentWroteAt[m.chatId])
+        val d = app.oie.logic.Inbox.decide(m, allowed, history, kidNames(), quietPeriods, now, parentWrote)
         when (d) {
             // v0.60: a deletion for a message not here yet (it can arrive first, after the tablet was offline) is
             // remembered, so the message is dropped when it comes.
@@ -377,7 +384,7 @@ class AppState(val link: SampleLink = SampleLink(), val clock: () -> Long = Syst
                 if (i >= 0 && seen) messages[i] = messages[i].copy(kind = Kind.DELETED, text = "", media = null, durationSec = 0, reactions = emptyMap())
                 else if (i >= 0) messages.removeAt(i)
             }
-            app.oie.logic.Inbox.Decision.QUIET -> { messages += m; if (!m.fromKid) quietCount++ }
+            app.oie.logic.Inbox.Decision.QUIET -> { messages += m; if (!m.fromKid && !caughtUp) quietCount++ }
             app.oie.logic.Inbox.Decision.NOTIFY -> messages += m
         }
         return d
