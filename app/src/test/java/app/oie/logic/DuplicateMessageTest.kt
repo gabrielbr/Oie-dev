@@ -78,4 +78,15 @@ class DuplicateMessageTest {
         assertEquals(Inbox.Decision.DELETE, s.receive(Message("R2", vovo, false, System.currentTimeMillis(), Kind.DELETED, replyTo = "P1")))
         assertEquals(0, s.messages.count { it.id == "P1" })
     }
+
+    // v0.62: a sticker's sound is saved with it, and goes when the sticker is deleted for everyone.
+    @Test fun aStickersSoundIsSavedAndGoesWithIt() {
+        val a = ready()
+        a.messages += Message("k1", vovo, true, 1000, Kind.TEXT, "oi vó")
+        a.messages += Message("s1", vovo, false, 2000, Kind.STICKER, replyTo = "k1", media = "s.sealed", sound = "a.sealed")
+        val b = AppState().also { Codec.decode(Codec.encode(a), it) }
+        assertEquals("a.sealed", b.messages.last().sound); assertEquals(null, b.messages.first().sound)
+        assertEquals(Inbox.Decision.DELETE, b.receive(Message("r", vovo, false, 3000, Kind.DELETED, replyTo = "s1")))
+        assertEquals(null, b.messages.last().sound)
+    }
 }

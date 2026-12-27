@@ -145,9 +145,7 @@ func (k *Link) fromHistory(chat, alt types.JID, w *waWeb.WebMessageInfo) (Incomi
 	if own := k.c.Store.ID; own != nil {
 		in.SelfChat = IsSelfChat(chat, *own, k.c.Store.LID)
 	}
-	if d := downloadable(Unwrapped(e.Message)); d != nil {
-		k.remember(in.ID, d)
-	}
+	k.rememberMedia(in.ID, e.Message)
 	return in, true
 }
 

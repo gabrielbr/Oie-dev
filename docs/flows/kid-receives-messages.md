@@ -240,3 +240,22 @@ The owner: "when users erase their message it shows that this type of message ca
 - **Housekeeping that isn't a message** never shows: pins, "keep in chat", poll votes, encrypted reactions and comments, event replies, history notices, key shares. Before, each showed "só abre no WhatsApp".
 - **Still "só abre no WhatsApp":** what really only opens there: a document, a location, a poll, a payment, a contact card outside the parent's own chat.
 - **The problem report** names the kind of anything shown as "só abre no WhatsApp" (for example `in: only in WhatsApp (pollCreationMessageV3)`), never its content.
+
+## v0.62: stickers with sound play
+The owner, 2026-12-27: yes to playing the sound of WhatsApp's new stickers (step 2 of the plan in `docs/whatsapp-link.md`).
+- **Job:** when Vovó sends a sticker with sound, the kid can hear it.
+1. The sticker arrives and moves, silent, like any other.
+2. Once its sound is on the tablet, a speaker and "Com som" show under it. Until then nothing hints at a sound that can't play yet.
+3. The kid taps the sticker or the words: it plays three times, as on WhatsApp, and says "Parar som".
+4. Another tap stops it. So does leaving the chat, or playing something else.
+
+| Branch | What happens |
+|---|---|
+| The sound couldn't be brought | a plain sticker; the problem report says so |
+| Quiet hours, for that person | "Som só depois do silêncio", and a tap does nothing |
+| Long press | reactions, as on every message |
+| "Remove animations" | the sticker is still; the sound works the same |
+| Deleted for everyone | "Mensagem apagada"; the sound goes with it |
+| The chat is opened again | always silent until tapped |
+
+**Review (§13):** ✅ states, exits (tap again, leave), nothing plays by itself; the words and icon say it, never colour alone; the target is the whole sticker. 🟡 Evidence: not yet seen with a real sticker with sound from a family phone.

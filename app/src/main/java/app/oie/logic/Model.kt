@@ -74,6 +74,8 @@ data class Message(
     val senderName: String = "",
     /** v0.46: written by the parent from their phone in a group: part of the group's talk, shown under the parent's name. */
     val fromParent: Boolean = false,
+    /** v0.62: a sticker's sound, sealed on the tablet like [media]: the file name, or null (none, or not here yet). */
+    val sound: String? = null,
 )
 
 /** One quiet-hours period (docs/flows/contacts-quiet-hours.md). End before start means overnight. */

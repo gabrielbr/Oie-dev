@@ -392,9 +392,7 @@ func (k *Link) handle(e interface{}) {
 			if own := k.c.Store.ID; own != nil {
 				in.SelfChat = IsSelfChat(v.Info.Chat, *own, k.c.Store.LID)
 			}
-			if d := downloadable(Unwrapped(v.Message)); d != nil { // v0.60: inside the sticker-with-sound and album wrappers too
-				k.remember(in.ID, d)
-			}
+			k.rememberMedia(in.ID, v.Message)
 			k.emit("message", in)
 		}
 	case *events.Connected:
@@ -550,6 +548,32 @@ func DigitsOnly(s string) string {
 		}
 	}
 	return string(b)
+}
+
+// SoundSuffix, after a sticker's id, names its sound for Download (v0.62).
+const SoundSuffix = "#sound"
+
+// MaxStickerSound is the biggest sticker sound Oiê fetches: a few seconds are far below it.
+const MaxStickerSound = 5 << 20
+
+// stickerSound is the sound a sticker carries (WhatsApp's stickers with sound), or nil.
+func stickerSound(m *waE2E.Message) *waE2E.AudioMessage {
+	a := Unwrapped(m).GetStickerMessage().GetAudioMessage()
+	if a == nil || a.GetFileLength() > MaxStickerSound {
+		return nil
+	}
+	return a
+}
+
+// rememberMedia keeps what a message's file, and a sticker's sound, need to be downloaded; v0.60: inside
+// the sticker-with-sound and album wrappers too.
+func (k *Link) rememberMedia(id string, m *waE2E.Message) {
+	if d := downloadable(Unwrapped(m)); d != nil {
+		k.remember(id, d)
+	}
+	if a := stickerSound(m); a != nil {
+		k.remember(id+SoundSuffix, a)
+	}
 }
 
 func (k *Link) remember(id string, d whatsmeow.DownloadableMessage) {
@@ -1249,8 +1273,8 @@ type Incoming struct {
 	// What is, for an UNSUPPORTED message only, the kind WhatsApp gave it (a protobuf field name such as
 	// "locationMessage"), for the problem report (v0.60). Never any of its content.
 	What string `json:"what,omitempty"`
-	// SoundSticker marks a sticker that carries a sound (WhatsApp's "sound stickers", 2026). v0.60 shows the
-	// sticker; playing its sound is planned (docs/whatsapp-link.md).
+	// SoundSticker marks a sticker that carries a sound (WhatsApp's "sound stickers", 2026). The app
+	// gets it with Download(id + SoundSuffix) (v0.62).
 	SoundSticker bool `json:"soundSticker,omitempty"`
 }
 
@@ -1346,7 +1370,7 @@ func ToIncoming(info types.MessageInfo, m *waE2E.Message) (Incoming, bool) {
 	case m.GetStickerMessage() != nil:
 		s := m.GetStickerMessage()
 		in.Kind, ctx, in.Animated = "STICKER", s.GetContextInfo(), s.GetIsAnimated()
-		in.SoundSticker = s.GetAudioMessage() != nil
+		in.SoundSticker = stickerSound(m) != nil
 	case m.GetVideoMessage() != nil:
 		// v0.27: WhatsApp sends a GIF as a short silent video with GifPlayback set.
 		v := m.GetVideoMessage()

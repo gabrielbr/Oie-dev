@@ -125,6 +125,25 @@ class ScreensTest {
     @Test fun kidHomeUnlinked() = shot("03-kid-home-unlinked", false) { KidHome(ready().apply { kidNoticeSeen = true; link.pretendDropped() }) }
     @Test fun conversationLight() = shot("04-conversation", false) { Conversation(ready().apply { kidNoticeSeen = true }, "vovo") }
     @Test fun conversationDark() = shot("04-conversation", true) { Conversation(ready().apply { kidNoticeSeen = true }, "vovo") }
+    /** v0.62: a sticker with sound from Vovó (a drawing stands in for it). */
+    private fun soundSticker(quiet: Boolean = false): AppState {
+        Photos.sealer = PassThrough
+        val bmp = Bitmap.createBitmap(300, 300, Bitmap.Config.ARGB_8888)
+        Canvas(bmp).drawCircle(150f, 150f, 105f, Paint().apply { color = 0xFFE8573C.toInt(); style = Paint.Style.STROKE; strokeWidth = 70f })
+        val stored = Photos.store(ApplicationProvider.getApplicationContext(), bmp)
+        return ready().apply {
+            kidNoticeSeen = true; reactTipUsed = true; quietManual = quiet
+            messages += Message("ss", "vovo", false, now - 10 * 60_000, Kind.STICKER, replyTo = "k1", media = stored, sound = "sound.sealed")
+            lastSeen["vovo"] = now
+        }
+    }
+    @Test fun stickerWithSound() = shot("89-sticker-with-sound", false) { Conversation(soundSticker(), "vovo") }
+    @Test fun stickerWithSoundDark() = shot("89-sticker-with-sound", true) { Conversation(soundSticker(), "vovo") }
+    @Test fun stickerWithSoundQuiet() = shot("90-sticker-sound-quiet", false) { Conversation(soundSticker(quiet = true), "vovo") }
+    @Test fun stickerSoundPlaying() = shot("91-sticker-sound-playing", false) {
+        val m = soundSticker().messages.last()
+        app.oie.ui.kid.SoundSticker(m, m.media!!, m.sound!!, off = false, ink = OieTheme.colors.ink, onMenu = null, on = true)
+    }
     @Test fun conversationWithPhoto() = shot("04b-conversation-photo", false) {
         // A sample "photo": the brand rounds drawn on cream, stored the way Photos.keep stores a real one.
         val ctx = ApplicationProvider.getApplicationContext<android.content.Context>()

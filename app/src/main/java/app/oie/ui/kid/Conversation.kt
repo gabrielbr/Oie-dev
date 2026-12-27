@@ -159,7 +159,10 @@ fun Conversation(
     var drawing by remember { mutableStateOf(false) }
     var stickerNote by remember { mutableStateOf<String?>(null) }
     // v0.38: leaving the chat (Back, Home) mid-recording throws the recording away, so the microphone never stays on.
-    androidx.compose.runtime.DisposableEffect(contactId) { onDispose { app.oie.data.ReadAloud.stop(); app.oie.data.Voice.stop(context, keep = false) } }
+    androidx.compose.runtime.DisposableEffect(contactId) { onDispose { app.oie.data.ReadAloud.stop(); app.oie.data.Voice.stop(context, keep = false)
+        // v0.62: a sticker's sound stops with the chat (a voice message plays on, as before).
+        if (state.messages.any { it.sound != null && it.id == app.oie.data.Voice.playing }) app.oie.data.Voice.stopPlaying()
+    } }
     /** A video or GIF being prepared to send (v0.28); its preview shows over the chat. */
     var videoDraft by remember { mutableStateOf<VideoDraft?>(null) }
     fun received(uri: Uri?) {
@@ -372,7 +375,7 @@ fun Conversation(
                     fun sameRun(a: Message?, b: Message?, cut: Boolean) = a != null && b != null && !cut && a.fromKid == b.fromKid && (a.fromKid || senderKey(a) == senderKey(b))
                     val joinTop = sameRun(visible.getOrNull(i - 1), m, i == firstUnread || i in dayStarts)
                     val joinBottom = sameRun(m, visible.getOrNull(i + 1), i + 1 == firstUnread || i + 1 in dayStarts)
-                    Bubble(m, contact.name, status = if (failed) tx.notSent else null, parent = state.parentName, joinTop = joinTop, joinBottom = joinBottom,
+                    Bubble(m, contact.name, status = if (failed) tx.notSent else null, parent = state.parentName, joinTop = joinTop, joinBottom = joinBottom, soundOff = m.sound != null && !state.canSend(contact),
                         onMenu = { menuFor = m }, onPhoto = { bigPhoto = it }) { watching = it }
                     ReactionChips(m, alignEnd = m.fromKid)
                     if (app.oie.data.ReadAloud.reading == m.id) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.Start) {
@@ -719,7 +722,7 @@ private const val MAX_RECORDING_MS = 120_000L
 
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class) // combinedClickable: tap and long press on media (v0.46)
 @Composable
-private fun Bubble(m: Message, name: String, status: String? = null, parent: String = "", joinTop: Boolean = false, joinBottom: Boolean = false,
+private fun Bubble(m: Message, name: String, status: String? = null, parent: String = "", joinTop: Boolean = false, joinBottom: Boolean = false, soundOff: Boolean = false,
                    onMenu: (() -> Unit)? = null, onPhoto: (String) -> Unit = {}, onWatch: (Message) -> Unit = {}) {
     val c = OieTheme.colors
     val sc = androidx.compose.material3.MaterialTheme.colorScheme
@@ -759,7 +762,8 @@ private fun Bubble(m: Message, name: String, status: String? = null, parent: Str
                 }
                 // A sticker from family's WhatsApp arrives as an image (media); Oiê's own are drawn from their word.
                 // v0.27: an animated sticker moves (MovingImage), unless "Remove animations" is on.
-                Kind.STICKER -> if (m.media != null) MovingImage(m.media, OTokens.Size.contactTile + OTokens.Spacing.space8, tx.notifSticker) else STICKERS[m.text]?.let {
+                Kind.STICKER -> if (m.media != null && m.sound != null) SoundSticker(m, m.media, m.sound, soundOff, ink, onMenu)
+                else if (m.media != null) MovingImage(m.media, OTokens.Size.contactTile + OTokens.Spacing.space8, tx.notifSticker) else STICKERS[m.text]?.let {
                     Image(painterResource(it), contentDescription = tx.stickerA11y(m.text), modifier = Modifier.size(OTokens.Size.contactTile + OTokens.Spacing.space8))
                 } ?: Text(m.text, style = OieType.title, color = ink)
                 // v0.34 audit round 2: media columns give way like text does, so the time beside them is never cut.
@@ -786,6 +790,33 @@ private fun Bubble(m: Message, name: String, status: String? = null, parent: Str
                 }
             }
             Text(status ?: hour(tx, m.at), style = OieType.caption, color = if (m.fromKid) sc.onSecondaryContainer else sc.onSurfaceVariant, maxLines = 1, softWrap = false)
+        }
+    }
+}
+
+/**
+ * v0.62: a sticker with sound (docs/flows/kid-receives-messages.md). Silent until tapped; then three times, and
+ * another tap stops it. The words and the speaker under it say so. [off]: quiet hours for this person.
+ */
+@Composable
+internal fun SoundSticker(
+    m: Message, media: String, sound: String, off: Boolean, ink: androidx.compose.ui.graphics.Color, onMenu: (() -> Unit)?,
+    on: Boolean = app.oie.data.Voice.playing == m.id,
+) {
+    val context = LocalContext.current
+    val tx = str
+    val words = if (off) tx.soundAfterQuiet else if (on) tx.stopSound else tx.withSound
+    Column(
+        Modifier.clip(androidx.compose.material3.MaterialTheme.shapes.small)
+            .pressableCombined(enabled = !off, label = if (on) tx.stopSound else tx.playSound, onLongClick = onMenu, longLabel = tx.react) {
+                app.oie.data.Voice.toggle(context, m.id, sound, app.oie.data.Voice.STICKER_TIMES)
+            },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(OTokens.Spacing.space1),
+    ) {
+        MovingImage(media, OTokens.Size.contactTile + OTokens.Spacing.space8, tx.notifSticker)
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(OTokens.Spacing.space1)) {
+            OIcon(if (on) R.drawable.gg_ic_stop else R.drawable.gg_ic_speaker, tint = ink)
+            Text(words, style = OieType.caption, color = ink)
         }
     }
 }

@@ -90,6 +90,14 @@ class PhoneScreensTest {
             lastSeen["vovo"] = now
         }, "vovo")
     }
+    // v0.62: a sticker with sound on a phone at 1.3× text (the picture itself is missing here; its place is kept).
+    @Test fun stickerWithSound() = shot("p64-sticker-with-sound", bigText = true) {
+        Conversation(ready().apply {
+            reactTipUsed = true
+            messages += app.oie.logic.Message("ss", "vovo", false, now - 10 * 60_000, app.oie.logic.Kind.STICKER, replyTo = "k1", media = "missing.sealed", sound = "sound.sealed")
+            lastSeen["vovo"] = now
+        }, "vovo")
+    }
     // v0.61: "Deixar sempre ligado" on a phone at 1.3× text.
     @Test fun connectionKeepOn() = shot("p63-connection-keep-on", bigText = true) {
         ParentArea(ready().apply { realMode = true; linkState.on = true; linkState.status = app.oie.data.LinkState.Status.Connected; batteryLimits = true }, 2)

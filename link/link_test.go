@@ -667,7 +667,6 @@ func TestReadTarget(t *testing.T) {
 	}
 }
 
-
 func TestUnsupportedSaysItsKindNotItsContent(t *testing.T) {
 	got, ok := ToIncoming(info("m1", false), &waE2E.Message{LocationMessage: &waE2E.LocationMessage{Name: proto.String("Casa da vó")}})
 	if !ok || got.Kind != "UNSUPPORTED" || got.What != "locationMessage" || got.Text != "" {
@@ -684,5 +683,32 @@ func TestSoundStickerIsMarked(t *testing.T) {
 	plain, _ := ToIncoming(info("m2", false), &waE2E.Message{StickerMessage: &waE2E.StickerMessage{}})
 	if plain.SoundSticker {
 		t.Fatalf("plain sticker marked: %+v", plain)
+	}
+}
+
+// v0.62: a sticker's sound is downloaded on its own, next to the sticker; a huge one is left alone.
+func TestStickerSoundIsDownloadable(t *testing.T) {
+	k := &Link{}
+	sticker := func(size uint64) *waE2E.Message {
+		return &waE2E.Message{AudioStickerMessage: &waE2E.FutureProofMessage{Message: &waE2E.Message{StickerMessage: &waE2E.StickerMessage{
+			Audio: &waE2E.StickerMessage_AudioMessage{AudioMessage: &waE2E.AudioMessage{FileLength: proto.Uint64(size)}}}}}}
+	}
+	k.rememberMedia("s", sticker(40_000))
+	if _, ok := k.media["s"].(*waE2E.StickerMessage); !ok {
+		t.Fatal("the sticker itself must be downloadable")
+	}
+	if _, ok := k.media["s"+SoundSuffix].(*waE2E.AudioMessage); !ok {
+		t.Fatal("its sound must be downloadable")
+	}
+	k.rememberMedia("big", sticker(MaxStickerSound+1))
+	if k.media["big"+SoundSuffix] != nil {
+		t.Fatal("a huge sound must be left alone")
+	}
+	if in, _ := ToIncoming(info("big", false), sticker(MaxStickerSound+1)); in.SoundSticker {
+		t.Fatal("and not announced")
+	}
+	k.rememberMedia("plain", &waE2E.Message{StickerMessage: &waE2E.StickerMessage{}})
+	if k.media["plain"+SoundSuffix] != nil {
+		t.Fatal("a plain sticker has no sound")
 	}
 }
