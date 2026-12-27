@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import app.oie.MainActivity
 import app.oie.OieApp
 import app.oie.R
+import app.oie.logic.LinkRetry
 import app.oie.ui.text.En
 import app.oie.ui.text.Pt
 
@@ -38,8 +39,8 @@ class LinkService : Service() {
             val now = android.os.SystemClock.elapsedRealtime()
             when {
                 app.realLink.connected -> { attempt = 0; nextTry = 0L; app.realLink.noteOnline() }
-                nextTry == 0L -> nextTry = now + app.oie.logic.LinkRetry.waitMs(attempt)
-                now >= nextTry -> { app.realLink.reconnectIfDropped(); attempt++; nextTry = now + app.oie.logic.LinkRetry.waitMs(attempt) }
+                nextTry == 0L -> nextTry = now + LinkRetry.waitMs(attempt)
+                now >= nextTry -> { app.realLink.reconnectIfDropped(); attempt++; nextTry = now + LinkRetry.waitMs(attempt) }
             }
             main.postDelayed(this, TICK_MS)
         }
