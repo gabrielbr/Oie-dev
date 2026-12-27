@@ -170,18 +170,18 @@ WhatsApp is testing animated stickers with a sound track with some beta users, o
 
 What Oiê can do, in steps:
 1. **v0.60, done:** show the sticker (it showed "só abre no WhatsApp"), moving as any animated sticker. The link marks it `soundSticker`.
-2. **Receive the sound:**
-   - download the embedded `AudioMessage` as a second sealed file next to the sticker;
-   - in the bubble, a small speaker badge ("Tem som", never colour alone); tap plays it three times, like WhatsApp, and tap again stops;
-   - muted until tapped; quiet hours mute it;
-   - reactions and "Ouvir" stay on the long press.
+2. **v0.62, done: play the sound.**
+   - The link downloads the embedded `AudioMessage` on its own (`Download(id + "#sound")`, 5 MB at most), sealed next to the sticker.
+   - Under the sticker, a speaker and "Com som"; a tap plays it three times, another stops it. Nothing plays by itself, and in quiet hours a tap does nothing.
+   - The reaction sheet stays on the long press.
+   - Not yet seen with a real one: the report logs `sticker sound: … KB`, or why it couldn't be fetched or played.
 3. **Send one (the kid):**
    - "Fazer figurinha" gains "Com som": the kid picks a photo or short video and records up to a few seconds;
    - it goes as a sticker with its audio, built the way `BuildRevoke` builds revokes: upload the WebP and the Opus, and wrap them;
    - this needs testing against real WhatsApp clients first, because a sticker WhatsApp can't read looks broken on the family's phones.
 4. **Saving a family sticker with sound** (v0.10's family stickers) keeps its sound.
 
-Steps 2–4 wait for the owner's go-ahead. Until WhatsApp ships it to everyone, few family phones can send or play them.
+Steps 3 and 4 wait for the owner's go-ahead. Until WhatsApp ships it to everyone, few family phones can send or play them.
 
 ## v0.61: an idle tablet, and catching up
 The flow is in `docs/flows/staying-connected.md`.

@@ -54,6 +54,11 @@
 
 
 
+## 0.62.0
+- **Stickers with sound play.** WhatsApp is testing stickers with sound. When one arrives, "Com som" shows under it: Tito taps it to hear it three times, and taps again to stop. It never plays by itself, and it waits during quiet hours. A sticker with sound is still rare, because few phones can send them yet.
+- **Oiê stays connected on a tablet nobody touches** (new in 0.61): it keeps trying by itself, and starts again after a restart or an update. When you connect the same WhatsApp again, what the family sent Tito in between comes back.
+- **What you have to do:** open Ajustes › Conexão once and tap "Deixar sempre ligado".
+
 ## 0.61.0
 - **Oiê stays connected on a tablet nobody touches.** WhatsApp disconnects a tablet that goes 30 days without connecting. That limit is theirs, but Oiê was letting it happen: when the tablet slept, restarted or lost the internet for a while, it could stop trying until someone opened it. Now it keeps trying by itself, starts again after a restart or an update, tries at once when the screen turns on, and wakes about once an hour to connect.
 - **"Deixar sempre ligado".** Android also turns idle apps off. In Ajustes › Conexão, Oiê explains it and asks Android to leave it on. It's one tap, and the message goes away afterwards.

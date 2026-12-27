@@ -281,10 +281,26 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
             val d = state.receive(m, caughtUp = true, parentWrote = app.oie.logic.CatchUp.parentWroteBefore(at, state.parentWroteAt[m.chatId], writes[m.chatId].orEmpty()))
             if (d != app.oie.logic.Inbox.Decision.NOTIFY && d != app.oie.logic.Inbox.Decision.QUIET) { held++; continue }
             new++
-            if (app.oie.logic.Moving.download(kind, m.size)) fetchMedia(oldMedia, m.id, kind)
+            if (app.oie.logic.Moving.download(kind, m.size)) {
+                fetchMedia(oldMedia, m.id, kind)
+                if (o.optBoolean("soundSticker")) fetchSound(oldMedia, m.id)
+            }
         }
         writes.forEach { (chat, times) -> state.parentWrote(chat, times.max()) }
         Diagnostics.log("catch up: ${a.length()} came, $new new for the kid, $held stayed with the parent")
+    }
+
+    /** v0.62: a sticker's sound, sealed next to it; "Com som" shows once it's here. */
+    private fun fetchSound(on: java.util.concurrent.Executor, id: String) = on.execute {
+        runCatching {
+            val bytes = link?.download(id + oielink.Oielink.SoundSuffix) ?: return@execute
+            Diagnostics.log("sticker sound: ${bytes.size / 1024} KB")
+            val name = Photos.keepBytes(context, bytes)
+            main.post {
+                val i = state.messages.indexOfFirst { it.id == id && it.kind == Kind.STICKER }
+                if (i >= 0) state.messages[i] = state.messages[i].copy(sound = name) else Photos.forget(context, name)
+            }
+        }.onFailure { Diagnostics.log("sticker sound: couldn't get it (${it.message})") }
     }
 
     /** Downloads a message's file and puts it in its bubble; the file goes if the message is gone. */
@@ -413,7 +429,10 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
             }
         }
         // v0.27: videos and GIFs too; a video over the limit stays in WhatsApp (the chat says so).
-        if (kept && app.oie.logic.Moving.download(kind, o.optLong("size"))) fetchMedia(io, m.id, kind)
+        if (kept && app.oie.logic.Moving.download(kind, o.optLong("size"))) {
+            fetchMedia(io, m.id, kind)
+            if (o.optBoolean("soundSticker")) fetchSound(io, m.id)
+        }
     }
 
     /**

@@ -76,6 +76,8 @@ interface Strings {
     fun photoFor(name: String): String
     val photoPreviewA11y: String; val swap: String
     fun listenA11y(seconds: Int): String
+    /** v0.62: under a sticker with sound; [playSound] is what TalkBack says the tap does. */
+    val withSound: String; val playSound: String; val stopSound: String; val soundAfterQuiet: String
     val attachA11y: String
 
     // Parent area
@@ -392,6 +394,8 @@ object Pt : Strings {
     override val stickers = "Figurinhas"; override val photo = "Foto"; override val camera = "Câmera"; override val gallery = "Escolher da galeria"
     override fun photoFor(name: String) = "Foto para $name"
     override val photoPreviewA11y = "A foto que você vai mandar"; override val swap = "Trocar"
+    override val withSound = "Com som"; override val playSound = "Tocar som"; override val stopSound = "Parar som"
+    override val soundAfterQuiet = "Som só depois do silêncio"
     override fun listenA11y(seconds: Int) = "Ouvir áudio de $seconds segundos"
     override val attachA11y = "Anexar foto, vídeo, desenho ou figurinha"
     override val parentArea = "Área dos pais"; override val enterPin = "Digite o seu PIN."
@@ -751,6 +755,8 @@ object En : Strings {
     override val stickers = "Stickers"; override val photo = "Photo"; override val camera = "Camera"; override val gallery = "Choose from gallery"
     override fun photoFor(name: String) = "Photo for $name"
     override val photoPreviewA11y = "The photo you're about to send"; override val swap = "Change"
+    override val withSound = "With sound"; override val playSound = "Play sound"; override val stopSound = "Stop sound"
+    override val soundAfterQuiet = "Sound after quiet hours"
     override fun listenA11y(seconds: Int) = "Play a $seconds-second voice message"
     override val attachA11y = "Attach a photo, video, drawing or sticker"
     override val parentArea = "Parent area"; override val enterPin = "Enter your PIN."

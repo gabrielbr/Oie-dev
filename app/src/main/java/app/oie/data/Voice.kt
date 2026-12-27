@@ -61,8 +61,8 @@ object Voice {
     private var player: MediaPlayer? = null
     private var temp: File? = null
 
-    /** Plays [media] for message [id]; tapping the one playing stops it. */
-    fun toggle(context: Context, id: String, media: String) {
+    /** Plays [media] for message [id], [times] in a row; tapping the one playing stops it. */
+    fun toggle(context: Context, id: String, media: String, times: Int = 1) {
         val same = playing == id
         stopPlaying()
         if (same) return
@@ -71,11 +71,15 @@ object Voice {
         val p = MediaPlayer()
         runCatching {
             p.setDataSource(f.path); p.prepare()
-            p.setOnCompletionListener { stopPlaying() }
+            var left = times
+            p.setOnCompletionListener { if (--left > 0) runCatching { p.seekTo(0); p.start() }.onFailure { stopPlaying() } else stopPlaying() }
             p.start()
             player = p; temp = f; playing = id
-        }.onFailure { p.release(); f.delete() }
+        }.onFailure { p.release(); f.delete(); Diagnostics.log("sound: couldn't play (${it.javaClass.simpleName})") }
     }
+
+    /** v0.62: a sticker's sound plays three times per tap, as on WhatsApp. */
+    const val STICKER_TIMES = 3
 
     fun stopPlaying() {
         player?.let { runCatching { it.stop() }; it.release() }

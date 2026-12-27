@@ -381,7 +381,7 @@ class AppState(val link: SampleLink = SampleLink(), val clock: () -> Long = Syst
                 // v0.60: what the kid could see becomes "Mensagem apagada"; what they couldn't just goes, so a deletion
                 // never shows that a message was there.
                 val seen = i >= 0 && visible(messages[i].chatId).any { it.id == m.replyTo }
-                if (i >= 0 && seen) messages[i] = messages[i].copy(kind = Kind.DELETED, text = "", media = null, durationSec = 0, reactions = emptyMap())
+                if (i >= 0 && seen) messages[i] = messages[i].copy(kind = Kind.DELETED, text = "", media = null, sound = null, durationSec = 0, reactions = emptyMap())
                 else if (i >= 0) messages.removeAt(i)
             }
             app.oie.logic.Inbox.Decision.QUIET -> { messages += m; if (!m.fromKid && !caughtUp) quietCount++ }
