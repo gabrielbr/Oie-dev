@@ -504,7 +504,16 @@ private fun Connection(state: AppState) {
             app.oie.logic.LinkView.Shown.DOWN -> tx.disconnected
         }, style = OieType.body, color = c.ink)
     }
+    // v0.61: after a new link, WhatsApp's messages of the days without one are on their way.
+    if (link == app.oie.logic.LinkView.Shown.CONNECTED && state.linkState.catchingUpSince > 0L)
+        Text(tx.catchingUp, style = OieType.body, color = c.muted, modifier = Modifier.semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
     if (link == app.oie.logic.LinkView.Shown.DOWN) PrimaryButton(tx.linkConnect, { state.route = Route.Pair })
+    // v0.61: only while Android may still turn Oiê off (docs/flows/staying-connected.md).
+    else if (state.batteryLimits && state.linkState.on) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        Text(tx.keepOnWhy, style = OieType.body, color = c.muted, modifier = Modifier.padding(top = OTokens.Spacing.space2))
+        QuietButton(tx.keepOn, { app.oie.data.Battery.ask(context) })
+    }
     // v0.14: a parent who saw Oiê close comes here first; point to the report while there is one.
     if (remember { app.oie.data.Diagnostics.lastCrashAt() != null }) {
         Text(tx.crashPointer, style = OieType.body, color = c.muted, modifier = Modifier.padding(top = OTokens.Spacing.space4))

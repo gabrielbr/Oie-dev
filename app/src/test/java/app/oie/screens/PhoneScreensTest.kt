@@ -90,6 +90,10 @@ class PhoneScreensTest {
             lastSeen["vovo"] = now
         }, "vovo")
     }
+    // v0.61: "Deixar sempre ligado" on a phone at 1.3× text.
+    @Test fun connectionKeepOn() = shot("p63-connection-keep-on", bigText = true) {
+        ParentArea(ready().apply { realMode = true; linkState.on = true; linkState.status = app.oie.data.LinkState.Status.Connected; batteryLimits = true }, 2)
+    }
     // v0.50: Novas on a phone, with a group in it, at 1.3× text.
     @Test fun kidHomeUnread() = shot("p61-kid-home-unread", bigText = true) { KidHome(ready().apply { kidNoticeSeen = true; messages += app.oie.logic.Message("pg", "primos", false, now - 60_000, app.oie.logic.Kind.TEXT, "Quem vem domingo?", sender = "5511987650001@s.whatsapp.net") }) }
     // v0.48: Fotos and Mosaico on a phone, with the sections, at 1.3× text.

@@ -149,6 +149,8 @@ _The owner's report (2026-11-19): after updating, Oiê says it needs to connect 
 
 - **Unchanged:** logged out, banned and unavailable keep their own screens. A real drop still shows, 30 seconds later. The problem report still records every change.
 
+- **v0.61:** an idle tablet, "Deixar sempre ligado" and what comes back after a new link: `staying-connected.md`. A new QR starts only when the parent taps Conectar o WhatsApp.
+
 ## States per step
 | Step | Empty | Loading | Error | Success | Offline |
 |---|---|---|---|---|---|

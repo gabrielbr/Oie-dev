@@ -70,8 +70,8 @@ bug from looking like a bot. They follow what wacli (wacli.sh, also built on wha
 | L2 (v0.37) | **A kid's status goes only to the people in Contatos** (allowed, unpaused, people; not groups, not the parent line). The patched whatsmeow sends a status to a chosen list instead of the parent's status audience; the list is set and cleared around each post, and an empty list is refused, so it can never fall back. At most 64 people. | `StatusAudience`, `sendStatus`, `_whatsmeow-patch/broadcast.go` |
 | L3 | **Human pace.** At least 4 s between sends, at most 20 in 10 minutes (v0.41, the owner's low-risk pass; was 2 s and 30). The app waits rather than refuses. | `SendPace` (tested) |
 | L4 | **No duplicates.** A send is retried at most once, with the same message ID, only after a reconnect. Other errors show "Não foi" with Tentar de novo for the kid. | whatsmeow `SendRequestExtra{ID}` |
-| L5 | **Bounded reconnects.** whatsmeow reconnects on its own, waiting 2 s longer each time, and stops after 8 tries. After that, the app tries again when the network or the app comes back. | `AutoReconnectHook`; `LinkService` network callback (v0.7) |
-| L6 | **Little history.** At pairing, ask for 1 day of history. Oiê shows nothing from before the link. | `HistorySyncConfig` limits |
+| L5 | **Bounded reconnects.** whatsmeow reconnects on its own, waiting 2 s longer each time, and stops after 8 tries. Then the app tries when the network comes back, the screen turns on or Oiê opens, and by itself after 1, 2, 5, 10, 15 and then every 30 minutes (v0.61). Never a new QR by itself. | `AutoReconnectHook`; `LinkService`, `LinkRetry` (tested), `KeepLinkJob` |
+| L6 | **Little history.** At a first pairing, ask for 1 day of history and show nothing from before the link. The one exception (v0.61, decision 0022): when the **same** WhatsApp is linked again, take what came to the kid's chats since the tablet was last connected, 60 days at most. Nothing else in the history is kept. | `HistorySyncConfig` limits; `catchup.go`, `CatchUp` (tested) |
 | L7 | **No fake activity.** No automatic "online", "typing" or read receipts. Presence is sent only so WhatsApp knows the name. | no `SendChatPresence`, no `MarkRead` (open question: read receipts) |
 | L7 (v0.36) | **One exception: a family status the kid watched is marked viewed,** only when the parent turned Novidades on (the owner chose it, 2026-11-20; the switch says views show as the parent). Chats still send no read receipts. | `MarkStatusViewed` |
 | L7 (v0.55) | **Second exception: a message that reached the kid is marked read** on the parent's WhatsApp as it arrives, so the parent isn't notified of what isn't theirs (decision 0019; on by default, switch in Ajustes, the switch says the sender sees the ticks). Never what stays with the parent, never the parent's line or own chat, never a broadcast. | `ReadMark`, `MarkChatRead`, `readTarget` (tested) |
@@ -182,3 +182,13 @@ What Oiê can do, in steps:
 4. **Saving a family sticker with sound** (v0.10's family stickers) keeps its sound.
 
 Steps 2–4 wait for the owner's go-ahead. Until WhatsApp ships it to everyone, few family phones can send or play them.
+
+## v0.61: an idle tablet, and catching up
+The flow is in `docs/flows/staying-connected.md`.
+- **The 30 days:** WhatsApp removes a linked device that hasn't connected for 30 days ([WhatsApp's help](https://faq.whatsapp.com/378279804439436/)). Oiê can't change that; it makes sure to connect. The Business help page adds that linked devices log out if the **phone** goes unused for over 14 days ([page](https://faq.whatsapp.com/647349420360876/)); nothing on the tablet can prevent that one.
+- **`LinkRetry`** in `LinkService`: tries again by itself after whatsmeow gives up. "Connecting" for over 2 minutes counts as a drop.
+- **`KeepLinkJob`:** about once an hour, if the service isn't running, it brings it back or connects for 3 minutes, then disconnects. It survives a restart. Android may space it out on an idle tablet, unless the parent chose "Deixar sempre ligado".
+- **`StartAgain`:** listens again after a restart or an update.
+- **`replaced`** is a drop, not a logout. `connectFailure`, `streamError` and `clientOutdated` go to the problem report, and so does how long ago the link was last up when WhatsApp removes the tablet.
+- **`catchup.go`:** `SetCatchUp(since, own, chats)` before a new link sets how many days to ask for. `collect` keeps only those chats' messages from then on, if the account is the same; `handOver` sends them, oldest first, once 20 s pass without more.
+- **How much WhatsApp sends** on a new link is up to the phone. The report says how many came.

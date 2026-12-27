@@ -380,6 +380,14 @@ class ScreensTest {
         val s = ready(); Column(Modifier.padding(OTokens.Spacing.space12)) { app.oie.ui.parent.PeriodEditor(s.periods[0], {}, {}, {}) }
     }
     @Test fun periodEditorNew() = shot("53-period-editor-new", true) { Column(Modifier.padding(OTokens.Spacing.space12)) { app.oie.ui.parent.PeriodEditor(null, {}, null, {}) } }
+    // v0.61: Android may still turn Oiê off; then the catch-up after a new link.
+    private fun idle(catching: Boolean) = ready().apply {
+        realMode = true; linkState.on = true; linkState.status = app.oie.data.LinkState.Status.Connected
+        batteryLimits = !catching; if (catching) linkState.catchingUpSince = now
+    }
+    @Test fun connectionKeepOn() = shot("87-connection-keep-on", false) { ParentArea(idle(false), 2) }
+    @Test fun connectionKeepOnDark() = shot("87-connection-keep-on", true) { ParentArea(idle(false), 2) }
+    @Test fun connectionCatchingUp() = shot("88-connection-catching-up", false) { ParentArea(idle(true), 2) }
     @Test fun connectionConnected() = shot("54-connection-connected", false) { ParentArea(ready().apply { realMode = true; linkState.on = true; linkState.status = app.oie.data.LinkState.Status.Connected }, 2) }
     // v0.34: Esqueci o PIN, the proof first (link WhatsApp again), then the new PIN.
     @Test fun forgotPin() = shot("55-forgot-pin", false) { app.oie.ui.parent.ForgotPin(ready().apply { realMode = true }, 0) }

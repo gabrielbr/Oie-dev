@@ -44,5 +44,8 @@ class LinkState {
     /** The last pairing attempt failed (v0.34): the link screen says so above the button. */
     var pairFailed by mutableStateOf(false)
 
-    fun clear() { on = false; status = Status.Off; available.clear(); contactsSynced = false; linkedAt = 0L; downSince = 0L; pairFailed = false }
+    /** Since when WhatsApp's history is being brought in after a new link (v0.61); 0 = not. */
+    var catchingUpSince by mutableStateOf(0L)
+
+    fun clear() { catchingUpSince = 0L; on = false; status = Status.Off; available.clear(); contactsSynced = false; linkedAt = 0L; downSince = 0L; pairFailed = false }
 }

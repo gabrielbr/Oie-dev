@@ -17,6 +17,7 @@ import androidx.core.content.ContextCompat
 import app.oie.MainActivity
 import app.oie.OieApp
 import app.oie.R
+import app.oie.logic.LinkRetry
 import app.oie.ui.text.En
 import app.oie.ui.text.Pt
 
@@ -29,6 +30,25 @@ import app.oie.ui.text.Pt
 class LinkService : Service() {
     private val app get() = application as OieApp
     private var callback: ConnectivityManager.NetworkCallback? = null
+    /** v0.61: after whatsmeow gives up, tries again by itself (LinkRetry), and notes when the link was up. */
+    private val main = android.os.Handler(android.os.Looper.getMainLooper())
+    private var attempt = 0
+    private var nextTry = 0L
+    private val tick = object : Runnable {
+        override fun run() {
+            val now = android.os.SystemClock.elapsedRealtime()
+            when {
+                app.realLink.connected -> { attempt = 0; nextTry = 0L; app.realLink.noteOnline() }
+                nextTry == 0L -> nextTry = now + LinkRetry.waitMs(attempt)
+                now >= nextTry -> { app.realLink.reconnectIfDropped(); attempt++; nextTry = now + LinkRetry.waitMs(attempt) }
+            }
+            main.postDelayed(this, TICK_MS)
+        }
+    }
+    /** The screen turning on is the best moment to be connected: someone picked the tablet up. */
+    private val screenOn = object : android.content.BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) { attempt = 0; nextTry = 0L; app.realLink.reconnectIfDropped() }
+    }
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -48,6 +68,12 @@ class LinkService : Service() {
             return START_NOT_STICKY
         }
         app.realLink.start()
+        KeepLinkJob.schedule(this)
+        if (!running) {
+            running = true
+            main.postDelayed(tick, TICK_MS)
+            ContextCompat.registerReceiver(this, screenOn, android.content.IntentFilter(Intent.ACTION_SCREEN_ON), ContextCompat.RECEIVER_NOT_EXPORTED)
+        }
         if (callback == null) {
             val cm = getSystemService(ConnectivityManager::class.java)
             callback = object : ConnectivityManager.NetworkCallback() {
@@ -60,6 +86,7 @@ class LinkService : Service() {
     override fun onDestroy() {
         callback?.let { c -> runCatching { getSystemService(ConnectivityManager::class.java).unregisterNetworkCallback(c) } }
         callback = null
+        if (running) { running = false; main.removeCallbacks(tick); runCatching { unregisterReceiver(screenOn) } }
         app.realLink.stop()
         super.onDestroy()
     }
@@ -77,10 +104,16 @@ class LinkService : Service() {
     companion object {
         private const val CHANNEL = "link"
         private const val NOTIFICATION_ID = 7
+        private const val TICK_MS = 60_000L
+
+        /** Listening now, as a foreground service (main thread). */
+        var running = false
+            private set
 
         /** Starts listening in the background. Call from the screen (Android allows it only from the foreground). */
         fun start(context: Context) {
             runCatching { ContextCompat.startForegroundService(context, Intent(context, LinkService::class.java)) }
+                .onFailure { Diagnostics.log("service: Android didn't allow starting it now (${it.javaClass.simpleName})") }
         }
 
         fun stop(context: Context) { context.stopService(Intent(context, LinkService::class.java)) }

@@ -42,7 +42,7 @@ import app.oie.ui.theme.OieTheme
  */
 class BubbleActivity : MainActivity()
 
-object BuildConfigInfo { const val VERSION = "0.60.0" }
+object BuildConfigInfo { const val VERSION = "0.61.0" }
 
 val LocalUpdater = androidx.compose.runtime.staticCompositionLocalOf<app.oie.update.Updater?> { null }
 val LocalNotifier = androidx.compose.runtime.staticCompositionLocalOf<app.oie.data.Notifier?> { null }
@@ -68,6 +68,17 @@ open class MainActivity : ComponentActivity() {
         if (this !is BubbleActivity && (application as OieApp).state.bubbleOn) app.oie.data.Bubble.show(this, tx)
         // v0.29: chats paused or removed meanwhile lose their bubbles.
         app.oie.data.Bubble.prune(this, (application as OieApp).state.reachable.map { it.id }.toSet())
+    }
+
+    /** v0.61: also after Android's own battery question, which only pauses Oiê. */
+    override fun onResume() {
+        super.onResume()
+        (application as OieApp).run { onScreen = true; state.batteryLimits = app.oie.data.Battery.limits(this@MainActivity) }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        (application as OieApp).onScreen = false
     }
 
     override fun onNewIntent(intent: android.content.Intent) {

@@ -87,6 +87,8 @@ interface Strings {
     fun connectedTo(parent: String): String
     fun connectingTo(parent: String): String
     val disconnected: String; val reconnect: String
+    /** v0.61 (docs/flows/staying-connected.md). */
+    val catchingUp: String; val keepOnWhy: String; val keepOn: String
     fun whoCanCall(kid: String): String
     fun peopleAndGroups(people: Int, groups: Int): String
     val canTalkInQuiet: String
@@ -399,6 +401,9 @@ object Pt : Strings {
     override val editNames = "Mudar os nomes"
     override fun connectedTo(parent: String) = "Conectado ao WhatsApp de $parent."
     override fun connectingTo(parent: String) = "Conectando ao WhatsApp de $parent…"
+    override val catchingUp = "Trazendo o que chegou enquanto o Oiê estava desconectado…"
+    override val keepOnWhy = "O Android pode desligar o Oiê quando o tablet fica parado. Depois de 30 dias sem conectar, o WhatsApp pede para conectar de novo."
+    override val keepOn = "Deixar sempre ligado"
     override val disconnected = "O Oiê se desconectou do seu WhatsApp."
     override val reconnect = "Conectar de novo"
     override fun whoCanCall(kid: String) = "Com quem $kid pode falar"
@@ -442,7 +447,7 @@ object Pt : Strings {
         "$kid pode postar novidades?" to "Se você ligar em Ajustes › Novidades. A novidade sai da sua conta, com o nome de $kid, e só quem está em Contatos vê (não grupos, nem quem está pausado). Você a vê no seu WhatsApp, em Meu status, e pode apagar por lá; $kid também pode apagar. Vídeos têm até 1 minuto.",
         "O que são as Novidades?" to "São os status do WhatsApp de quem está em Contatos. Ligue em Ajustes › Novidades. $kid vê as fotos, os vídeos e os textos, pode reagir e responder (a resposta vai para a conversa com a pessoa). Quando $kid vê uma novidade, a pessoa vê que você viu, porque é a sua conta. Os seus próprios status não aparecem, nem os de mais ninguém. Cada novidade some do tablet depois de 24 horas.",
         "Como funciona o horário de silêncio?" to "Durante um período, $kid lê e ouve, mas não manda mensagens. Quem tem “Pode falar no silêncio” em Contatos continua liberado. Dá para pausar um período sem apagar, por exemplo nas férias.",
-        "O Oiê se desconectou. E agora?" to "Abra Ajustes e toque em Conectar o WhatsApp. As mensagens que $kid mandou enquanto isso ficam guardadas e saem depois.",
+        "O Oiê se desconectou. E agora?" to "Abra Ajustes e toque em Conectar o WhatsApp. As mensagens que $kid mandou enquanto isso ficam guardadas e saem depois. O que a família mandou nesses dias também aparece, se for o mesmo WhatsApp.",
         "Como mando figurinhas para $kid?" to "No seu WhatsApp, mande a figurinha para você mesmo, na conversa com o seu próprio nome. Ela aparece para $kid em Figurinhas, em Novas de $parent, e $kid escolhe se guarda. Só as figurinhas dessa conversa chegam ao Oiê; o resto dela fica só com você. Funciona com o WhatsApp de verdade ligado.",
         "Posso mudar algo pelo meu WhatsApp?" to "Sim. Numa conversa do seu WhatsApp, mande /$kid (ou /um apelido) e o Oiê responde na sua conversa com você mesmo, com a lista: parar, voltar, adicionar, remover e só. O comando vale para a conversa onde você mandou. Quem está nela vê o seu comando, mas não as respostas. Na sua conversa com você mesmo, /$kid contatos lista os contatos com números (para usar em /$kid parar 2), /$kid adicionar e depois o cartão do contato inclui alguém, e /$kid silêncio para tudo até /$kid liberar. Só o seu WhatsApp pode usar.",
         "Esqueci o PIN" to "Na tela do PIN, toque em Esqueci o PIN e conecte o mesmo WhatsApp de novo. Isso prova que é você. Depois crie um PIN novo.",
@@ -755,6 +760,9 @@ object En : Strings {
     override val editNames = "Change the names"
     override fun connectedTo(parent: String) = "Linked to $parent's WhatsApp."
     override fun connectingTo(parent: String) = "Connecting to $parent's WhatsApp…"
+    override val catchingUp = "Bringing what arrived while Oiê was disconnected…"
+    override val keepOnWhy = "Android can turn Oiê off when the tablet sits idle. After 30 days without connecting, WhatsApp asks you to link it again."
+    override val keepOn = "Keep it on"
     override val disconnected = "Oiê got disconnected from your WhatsApp."
     override val reconnect = "Link again"
     override fun whoCanCall(kid: String) = "Who $kid can talk to"
@@ -802,7 +810,7 @@ object En : Strings {
         "Can $kid post updates?" to "If you turn it on in Settings › Updates. The update goes out from your account, with $kid's name, and only the people in Contacts see it (not groups, nor anyone paused). You see it in your WhatsApp, under My status, and can delete it there; $kid can delete it too. Videos are up to 1 minute.",
         "What are Updates?" to "They're the WhatsApp statuses of the people in Contacts. Turn them on in Settings › Updates. $kid sees the photos, videos and texts, and can react and reply (the reply goes to the chat with that person). When $kid sees one, the person sees you viewed it, because it's your account. Your own statuses don't show, nor anyone else's. Each update leaves the tablet after 24 hours.",
         "How do quiet hours work?" to "During a period, $kid can read and listen, but not send. Anyone with “Can talk in quiet hours” in Contacts still gets through. You can pause a period without deleting it, for example on holiday.",
-        "Oiê got disconnected. What now?" to "Open Settings and tap Link WhatsApp. Messages $kid sent in the meantime are kept and go out afterwards.",
+        "Oiê got disconnected. What now?" to "Open Settings and tap Link WhatsApp. Messages $kid sent in the meantime are kept and go out afterwards. What the family sent in those days shows up too, if it's the same WhatsApp.",
         "How do I send stickers to $kid?" to "In your WhatsApp, send the sticker to yourself, in the chat with your own name. It shows for $kid under Stickers, in New from $parent, and $kid chooses whether to keep it. Only stickers from that chat reach Oiê; the rest of it stays with you. Works once the real WhatsApp is on.",
         "Can I change things from my WhatsApp?" to "Yes. In a chat on your WhatsApp, send /$kid (or /a nickname) and Oiê answers in your chat with yourself, with the list: stop, start, add, remove and own. The command works on the chat you sent it in. People in that chat see your command, but not the answers. In your chat with yourself, /$kid contacts lists the contacts with numbers (to use in /$kid stop 2), /$kid add followed by the contact card adds someone, and /$kid quiet stops everything until /$kid release. Only your WhatsApp can use them.",
         "I forgot the PIN" to "On the PIN screen, tap I forgot the PIN and link the same WhatsApp again. That proves it's you. Then create a new PIN.",

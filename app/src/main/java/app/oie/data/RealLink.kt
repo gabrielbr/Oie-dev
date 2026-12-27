@@ -167,6 +167,7 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
         // v0.14: after WhatsApp logged the tablet out, the old connection is spent; start a fresh one (a new QR).
         val fresh = ls.status == LinkState.Status.LoggedOut
         val shown = ls.status == LinkState.Status.Connected
+        val asked = pairing
         // v0.20: keep "connected" on screen while checking; only a real reconnect shows "connecting".
         if (!shown) { ls.status = LinkState.Status.Connecting; if (ls.downSince == 0L) ls.downSince = state.clock() }
         bg {
@@ -179,6 +180,9 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
                 main.post { ls.status = LinkState.Status.Unavailable }
                 return@bg
             }
+            // v0.61: a new link (a QR) starts only when the parent asks for one. Coming back by itself, a tablet
+            // WhatsApp removed says so and waits, instead of asking WhatsApp for codes nobody will scan.
+            if (!asked && !l.paired()) { main.post { ls.status = LinkState.Status.LoggedOut }; return@bg }
             // v0.20: an up connection is left alone. Asking it to connect again answered "already
             // connected", which read as a failure: the tablet said "disconnected" while WhatsApp showed it connected.
             when (app.oie.logic.LinkStart.decide(banned = false, connectedShown = shown, socketUp = !fresh && runCatching { l.isConnected }.getOrDefault(false))) {
@@ -193,6 +197,8 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
             }
             try {
                 l.setReadOnly(!state.realMode)
+                val catching = !l.paired() && prepareCatchUp(l)
+                main.post { catchUpWanted = catching }
                 l.connect()
             } catch (e: Throwable) {
                 // No network, or WhatsApp refused: say disconnected, and LinkService tries again when the network returns.
@@ -203,7 +209,7 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
     }
 
     /** The parent starts the test or links for real: the link listens from now on, in the background too (LinkService). */
-    fun turnOn() { ls.on = true; LinkService.start(context) }
+    fun turnOn() { pairing = true; ls.on = true; LinkService.start(context); KeepLinkJob.schedule(context) }
 
     /** The parent turns the kid's side to the real WhatsApp (Conexão or setup): sending is allowed from now on. */
     fun goReal() {
@@ -213,7 +219,85 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
 
     /** After a network drop: connect again, unless the parent stopped the test or WhatsApp banned the number. */
     fun reconnectIfDropped() {
-        main.post { if (ls.on && (ls.status == LinkState.Status.Disconnected || ls.status == LinkState.Status.Off)) start() }
+        main.post {
+            // v0.61: "connecting" for minutes is a drop too: whatsmeow gave up before it ever got in.
+            val stuck = ls.status == LinkState.Status.Connecting && ls.downSince > 0 && state.clock() - ls.downSince > STUCK_MS
+            if (ls.on && (ls.status == LinkState.Status.Disconnected || ls.status == LinkState.Status.Off || stuck)) start()
+        }
+    }
+
+    /** v0.61: notes that the link is up, for a later catch-up; at most every [app.oie.logic.CatchUp.NOTE_EVERY_MS]. */
+    fun noteOnline() {
+        val now = state.clock()
+        if (connected && now - state.lastOnlineAt >= app.oie.logic.CatchUp.NOTE_EVERY_MS) state.lastOnlineAt = now
+    }
+
+    /** The next pairing should catch up (set as it starts, used when it's paired). */
+    private var catchUpWanted = false
+    /** The parent asked for a new link (v0.61); until it's paired, refused, or stopped. */
+    private var pairing = false
+
+    /**
+     * v0.61 (docs/flows/staying-connected.md): before a new link, tells the link what to take from WhatsApp's
+     * history: the kid's chats, since the tablet was last connected, if it's the same WhatsApp. False = nothing.
+     */
+    private fun prepareCatchUp(l: oielink.Link): Boolean {
+        val own = state.linkedAs.ifEmpty { state.introducedBy }
+        val since = if (own.isEmpty()) 0L else app.oie.logic.CatchUp.since(state.lastOnlineAt, state.messages.toList().maxOfOrNull { it.at } ?: 0L, state.clock())
+        val chats = state.allowed.toList().filter { !it.paused }.joinToString(",") { it.id }
+        l.setCatchUp(since, own, chats)
+        if (since > 0) Diagnostics.log("catch up: asking for the last ${(state.clock() - since) / 86_400_000L} days")
+        return since > 0
+    }
+
+    /** History downloads have their own thread, so the kid's sends never wait behind them. */
+    private val oldMedia = Executors.newSingleThreadExecutor()
+
+    /**
+     * v0.61: what WhatsApp sent of the days without a link, oldest first. Same gate as a live message, with
+     * three differences: nothing in it is acted on (commands, cards, stickers for the kid), nothing is notified
+     * or marked read, and the rule uses when the parent had written at that point.
+     */
+    private fun catchUp(a: org.json.JSONArray) {
+        ls.catchingUpSince = 0L
+        val kidIds = state.messages.mapTo(HashSet()) { it.id }
+        val writes = HashMap<String, MutableList<Long>>()
+        var new = 0; var held = 0
+        for (i in 0 until a.length()) {
+            val o = a.getJSONObject(i)
+            val kind = runCatching { Kind.valueOf(o.optString("kind")) }.getOrNull() ?: continue
+            val id = o.optString("id"); val chat = o.optString("chat"); val alt = o.optString("chatAlt").ifEmpty { null }
+            val fromMe = o.optBoolean("fromMe"); val text = o.optString("text"); val at = o.optLong("at")
+            if (kind == Kind.REACTION || o.optBoolean("status")) continue
+            if (fromMe && app.oie.logic.ParentCommand.parse(text, state.kidNames()) != null) continue
+            if (o.optBoolean("selfChat") && state.allowed.none { it.parentLine && (it.id == chat || it.id == alt) }) continue
+            app.oie.logic.RealInbox.parentWriting(id, chat, alt, fromMe, ours, state.allowed, kidIds, text, signed(""))
+                ?.let { writes.getOrPut(it) { mutableListOf() } += at }
+            val m = app.oie.logic.RealInbox.toMessage(
+                id, chat, alt, fromMe, ours, state.allowed, at, kind, text, o.optString("replyTo").ifEmpty { null },
+                o.optInt("durationSec"), o.optLong("size"), kidIds = kidIds, kidTag = signed(""),
+            )?.copy(sender = o.optString("sender"), senderAlt = o.optString("senderAlt"), senderName = o.optString("senderName")) ?: continue
+            if (id in kidIds) continue
+            val d = state.receive(m, caughtUp = true, parentWrote = app.oie.logic.CatchUp.parentWroteBefore(at, state.parentWroteAt[m.chatId], writes[m.chatId].orEmpty()))
+            if (d != app.oie.logic.Inbox.Decision.NOTIFY && d != app.oie.logic.Inbox.Decision.QUIET) { held++; continue }
+            new++
+            if (app.oie.logic.Moving.download(kind, m.size)) fetchMedia(oldMedia, m.id, kind)
+        }
+        writes.forEach { (chat, times) -> state.parentWrote(chat, times.max()) }
+        Diagnostics.log("catch up: ${a.length()} came, $new new for the kid, $held stayed with the parent")
+    }
+
+    /** Downloads a message's file and puts it in its bubble; the file goes if the message is gone. */
+    private fun fetchMedia(on: java.util.concurrent.Executor, id: String, kind: Kind) = on.execute {
+        runCatching {
+            val bytes = link?.download(id) ?: return@execute
+            if (kind == Kind.STICKER) Diagnostics.log("sticker: ${app.oie.logic.Moving.kindOf(bytes)}")
+            val name = Photos.keepBytes(context, bytes)
+            main.post {
+                val i = state.messages.indexOfFirst { it.id == id }
+                if (i >= 0) state.messages[i] = state.messages[i].copy(media = name) else Photos.forget(context, name)
+            }
+        }.onFailure { Diagnostics.log("media: couldn't get a ${kind.name.lowercase()} (${it.message})") }
     }
 
     /**
@@ -253,6 +337,7 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
     }
 
     fun stop() {
+        pairing = false
         bg { runCatching { link?.disconnect() } }
         if (ls.status !is LinkState.Status.Banned) ls.status = LinkState.Status.Off
     }
@@ -268,6 +353,7 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
         }
         ls.clear()
         LinkService.stop(context)
+        KeepLinkJob.cancel(context)
     }
 
     /** Reloads the parent's contacts (Contatos calls it when it opens; the link calls it as they arrive). */
@@ -327,15 +413,7 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
             }
         }
         // v0.27: videos and GIFs too; a video over the limit stays in WhatsApp (the chat says so).
-        if (kept && app.oie.logic.Moving.download(kind, o.optLong("size"))) bg {
-            val bytes = runCatching { link?.download(m.id) }.getOrNull() ?: return@bg
-            if (kind == Kind.STICKER) Diagnostics.log("sticker: ${app.oie.logic.Moving.kindOf(bytes)}")
-            val name = Photos.keepBytes(context, bytes)
-            main.post {
-                val i = state.messages.indexOfFirst { it.id == m.id }
-                if (i >= 0) state.messages[i] = state.messages[i].copy(media = name) else Photos.forget(context, name)
-            }
-        }
+        if (kept && app.oie.logic.Moving.download(kind, o.optLong("size"))) fetchMedia(io, m.id, kind)
     }
 
     /**
@@ -641,7 +719,7 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
         // The problem report: the library's warnings, errors and panics, and every change of the link's state.
         when (kind) {
             "log" -> { Diagnostics.log("wa ${o.optString("level")}: ${o.optString("msg")}"); return }
-            "message", "qr", "contactsChanged", "receipt" -> {}
+            "message", "qr", "contactsChanged", "receipt", "history" -> {}
             else -> Diagnostics.log("link: $kind ${o.toString().takeIf { it != "{}" } ?: ""}")
         }
         main.post {
@@ -652,16 +730,27 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
                     // v0.54: a new pairing (another parent, the same one after a logout, a PIN remake) introduces Oiê again everywhere.
                     if (kind == "paired") { ls.contactsSynced = false; ls.linkedAt = state.clock(); state.forgetIntros() }
                     else if (ls.linkedAt == 0L) ls.linkedAt = state.clock()
+                    pairing = false
+                    if (kind == "paired" && catchUpWanted) {
+                        catchUpWanted = false
+                        val since = state.clock(); ls.catchingUpSince = since
+                        main.postDelayed({ if (ls.catchingUpSince == since) ls.catchingUpSince = 0L }, app.oie.logic.CatchUp.GIVE_UP_MS)
+                    }
                     ls.status = LinkState.Status.Connected; ls.downSince = 0L; loadContacts(); refreshPhotos()
+                    // v0.61: when and as whom it was last up, for a later catch-up.
+                    state.lastOnlineAt = state.clock()
+                    bg { val own = runCatching { link?.ownChat() }.getOrNull().orEmpty(); if (own.isNotEmpty()) main.post { state.linkedAs = own } }
                     // v0.30: the link must know the line to the parent, so it may write to the parent's own chat if that's the line.
                     state.allowed.firstOrNull { it.parentLine }?.let { line -> bg { runCatching { link?.setParentLine(line.id) } } }
                     // L4: what failed while the link was down goes once more, and only once.
                     generateSequence { retryOnConnect.poll() }.toList().forEach { m -> bg { deliver(m, retried = true) } }
                 }
-                "disconnected" -> if (ls.status == LinkState.Status.Connected) { ls.status = LinkState.Status.Disconnected; ls.downSince = state.clock() }
-                "replaced", "loggedOut" -> ls.status = LinkState.Status.LoggedOut
+                // v0.61: "replaced" (another connection of this same link took over) is a drop: the link is still good.
+                "disconnected", "replaced" -> if (ls.status == LinkState.Status.Connected) { ls.status = LinkState.Status.Disconnected; ls.downSince = state.clock() }
+                "loggedOut" -> { ls.status = LinkState.Status.LoggedOut; if (state.lastOnlineAt > 0) Diagnostics.log("link: last up ${(state.clock() - state.lastOnlineAt) / 3_600_000L} hours ago") }
+                "history" -> if (state.realMode) o.optJSONArray("messages")?.let { catchUp(it) } ?: run { ls.catchingUpSince = 0L }
                 "temporaryBan" -> { ls.status = LinkState.Status.Banned(((o.optLong("expiresInSeconds") + 3599) / 3600).toInt()); LinkService.stop(context) }
-                "pairError" -> { ls.status = LinkState.Status.Off; ls.pairFailed = true }
+                "pairError" -> { pairing = false; ls.status = LinkState.Status.Off; ls.pairFailed = true }
                 "message" -> if (state.realMode) receiveForKid(o)
                 "contactsChanged" -> loadContacts()
                 // v0.33: "Entregue" and "Vovó viu" under the kid's messages.
@@ -677,5 +766,7 @@ class RealLink(private val context: Context, private val state: AppState) : oiel
     private companion object {
         /** A pause between two picture checks, so they never come in a burst (rule L3's spirit). */
         const val PICTURE_GAP_MS = 1_000L
+        /** "Connecting" longer than this is stuck: whatsmeow's own 8 tries take a little over a minute. */
+        const val STUCK_MS = 2L * 60 * 1000
     }
 }
