@@ -78,6 +78,7 @@ Track: B · product with a team · Started: 2026-11-18
 - [x] Website: the safety page (why Oiê + a sourced guide for parents), PT and EN (2026-11-20). Re-check its sources whenever it changes.
 - [x] Website: the landing page's words tell the home-phone story, design unchanged (2026-11-21, decision 0014). Open: show it to the friend who gave the feedback.
 - [x] Website: simple visit counts with GoatCounter, cookieless, said in every footer; the app counts nothing (2026-11-21, decision 0017). Dashboard: ogabriel.goatcounter.com. Open: add oie.app to `HOSTS` in `site/assets/count.js` when it's registered.
+- [x] Downloads are no longer tracked: no count of taps on "Baixar", no `scripts/downloads.sh` (the owner, 2026-12-28). Page visits stay.
 - [x] v0.38: the kid's home as a list (phone) or cards with Escrever and Gravar áudio (tablet), each with the last message and when; Anexar replaces Foto and Figurinha in the chat (owner, 2026-11-20). Open: try Gravar áudio's tap-to-send with the kid.
 - [x] v0.39: the kid's name on every kind of message: a voice note or a family sticker gets the name on its own line first, once per 2-minute burst; reactions stay bare (owner, 2026-11-21). Open: check on the device.
 - [x] v0.40: the message rule: inside the 24 h window, talk about the kid ("o Tito já chegou?") and anything after the parent answers stay private (owner, 2026-11-21). Open: watch real family chats for misses either way.

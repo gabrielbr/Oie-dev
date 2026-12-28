@@ -11,4 +11,5 @@
   - The owner can stop counting their own visits on a browser with `?naocontar=1`.
 - **Said plainly:** every page's footer says "Este site conta as visitas sem cookies e sem dados pessoais, com o GoatCounter. O app não conta nada."
 - **Why GoatCounter:** it's open source, free for a site this size and cookieless, so it needs no consent banner. It answers the questions the owner has (how many visit, from where, how many tap Baixar) and nothing more. Google Analytics would collect far more than we need and contradict the site's tone.
+- **Changed 2026-12-28 (the owner: "Podemos parar este tracking de downloads"):** taps on "Baixar o Oiê" are no longer counted, and `scripts/downloads.sh` is gone. Visits to each page still are.
 - **Revisit if:** the site needs to say anything it can't count this way, or GoatCounter changes its terms.
