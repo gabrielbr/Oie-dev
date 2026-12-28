@@ -119,12 +119,6 @@ Every change, however small, goes through the same steps:
 - its docs are updated;
 - it's released as described in [docs/release.md](docs/release.md).
 
-How many times each release was downloaded, from GitHub's public counts (`--mine 1` leaves out your own download of each):
-
-```sh
-scripts/downloads.sh
-```
-
 ### License
 
 The code is open source under the [MIT license](LICENSE). Nunito keeps the SIL Open Font License ([`licenses/`](licenses/)), and the Go libraries in [`link/`](link/) keep theirs. The Oiê name and logo aren't part of the license: a fork uses its own (decision 0020).

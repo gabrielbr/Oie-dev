@@ -49,13 +49,5 @@ A release's code is shrunk and renamed by R8, so a crash in the problem report r
   `java -cp r8.jar com.android.tools.r8.retrace.Retrace mapping.txt crash.txt`. Take `r8.jar` from Google's Maven at the version on the map's `compiler_version` line.
 - the problem report keeps the start of the last crash: the error, its first lines and each "Caused by". A GitHub issue keeps them too, even when only the newest lines fit.
 
-## Downloads
-`scripts/downloads.sh` prints one line per release (date, version, APK downloads) and the total, from GitHub's public counts for `gabrielbr/oie-releases`. It needs `curl` and `python3`, and no token.
-- **No analytics:** nothing in the app is measured; it only reads what GitHub already shows on the releases page.
-- **Your own downloads:** `scripts/downloads.sh --mine 1` adds a "Without you" column, with your one download per release taken off (use the number of downloads you make per release). The last line says how many releases there are.
-- **Not people:** a count is downloads, not people. Every Oiê updates itself from the same files, so a version's count mixes new installs and updates (and a few bots and repeats).
-- **Rough tablets in use:** about two weeks after a release, the newest version's count is a rough measure of tablets in use.
-- **The website:** GitHub Pages keeps no visitor numbers, so the site stays unmeasured.
-
 ## Testing between releases
 A debug copy (the CI artifact on each PR) can't update itself, and its About says so. To test a change on a tablet that runs a release, merge the change with a version bump instead.

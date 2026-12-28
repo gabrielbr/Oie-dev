@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Downloads are no longer tracked.** The website stopped counting taps on "Baixar o Oiê", and `scripts/downloads.sh` is gone. The site still counts page visits, without cookies (decision 0017).
 - **Website: its own address, https://oie.ogabriel.xyz/.** The old address still works and takes you there. Visit counts carry on at the new address (decision 0021).
 - **Open source.** The code is now under the MIT license (`LICENSE`). Fonts and the libraries the WhatsApp link uses keep their own licenses, and the Oiê name and logo stay ours (decision 0020).
 - **README for families.** It opens with the logo, the tagline, a download link and the app's own screens, then says what the kid can do, what the parent decides, why it's private, and the WhatsApp risk in plain words. The developer part moved below. It no longer says the app runs on sample data, which stopped being true at v0.12.
